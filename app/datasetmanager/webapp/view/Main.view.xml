@@ -1,0 +1,92 @@
+<mvc:View
+    controllerName="ai.businessanalyst.datasetmanager.controller.Main"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.tnt"
+    xmlns="sap.m">
+
+    <ToolPage id="toolPage">
+
+        <header>
+
+            <ToolHeader>
+
+                <Title
+                    text="AI Business Analyst"
+                    level="H3"/>
+
+                <ToolbarSpacer/>
+
+                <Avatar
+                    displayShape="Circle"
+                    initials="MP"/>
+
+            </ToolHeader>
+
+        </header>
+
+        <sideContent>
+
+            <SideNavigation>
+
+                <NavigationList>
+
+                    <NavigationListItem
+                        text="Dashboard"
+                        icon="sap-icon://home"/>
+
+                    <NavigationListItem
+                        text="Dataset Manager"
+                        icon="sap-icon://database"/>
+
+                    <NavigationListItem
+                        text="AI Assistant"
+                        icon="sap-icon://discussion-2"/>
+
+                    <NavigationListItem
+                        text="Analytics"
+                        icon="sap-icon://business-objects-experience"/>
+
+                    <NavigationListItem
+                        text="Reports"
+                        icon="sap-icon://document"/>
+
+                    <NavigationListItem
+                        text="Knowledge Base"
+                        icon="sap-icon://knowledge-base"/>
+
+                    <NavigationListItem
+                        text="Settings"
+                        icon="sap-icon://action-settings"/>
+
+                </NavigationList>
+
+            </SideNavigation>
+
+        </sideContent>
+
+        <mainContents>
+
+            <Page showHeader="false">
+
+                <content>
+
+                    <VBox class="sapUiLargeMargin">
+
+                        <Title
+                            text="Welcome to AI Business Analyst"
+                            level="H1"/>
+
+                        <Text
+                            text="Enterprise AI platform built on SAP BTP."/>
+
+                    </VBox>
+
+                </content>
+
+            </Page>
+
+        </mainContents>
+
+    </ToolPage>
+
+</mvc:View>

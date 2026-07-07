@@ -1,0 +1,82 @@
+<mvc:View
+    controllerName="ai.businessanalyst.datasetmanager.controller.DatasetManager"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:unified="sap.ui.unified">
+
+    <Page title="AI Business Analyst">
+
+        <content>
+
+            <VBox class="sapUiLargeMargin">
+
+                <!-- Header -->
+                <Title
+                    text="🤖 AI Business Analyst"
+                    level="H1"/>
+
+                <Text
+                    text="Enterprise AI platform for business analytics."/>
+
+                <!-- AI Search -->
+                <Toolbar class="sapUiMediumMarginTop">
+
+                    <SearchField
+                        width="100%"
+                        placeholder="Ask a business question..." />
+
+                    <Button
+                        text="Ask AI"
+                        type="Emphasized"
+                        icon="sap-icon://discussion-2"/>
+
+                </Toolbar>
+
+                <!-- Upload Dataset -->
+                <Panel
+                    headerText="📁 Upload Dataset"
+                    class="sapUiMediumMarginTop">
+
+                    <VBox class="sapUiSmallMargin">
+
+                        <unified:FileUploader
+                            id="fileUploader"
+                            width="100%"
+                            fileType="csv"
+                            placeholder="Choose a CSV file..."
+                            change=".onFileSelected"/>
+
+                        <Button
+                            text="Upload Dataset"
+                            type="Emphasized"
+                            icon="sap-icon://upload"
+                            class="sapUiSmallMarginTop"
+                            press=".onUploadPress"/>
+
+                    </VBox>
+
+                </Panel>
+
+                <!-- Dataset Preview -->
+                <Panel
+                    headerText="📋 Dataset Preview"
+                    class="sapUiMediumMarginTop">
+
+                    <Table
+                        id="previewTable"
+                        inset="false"
+                        growing="true"
+                        growingThreshold="10"
+                        width="100%">
+
+                    </Table>
+
+                </Panel>
+
+            </VBox>
+
+        </content>
+
+    </Page>
+
+</mvc:View>
