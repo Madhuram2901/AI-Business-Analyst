@@ -1,8 +1,7 @@
 sap.ui.define([
     "sap/ui/core/mvc/Controller",
-    "sap/m/MessageToast",
-    "sap/ui/model/json/JSONModel"
-], function (Controller, MessageToast, JSONModel) {
+    "sap/m/MessageToast"
+], function (Controller, MessageToast) {
     "use strict";
 
     return Controller.extend("ai.businessanalyst.datasetmanager.controller.DatasetManager", {
@@ -12,6 +11,7 @@ sap.ui.define([
         },
 
         onFileSelected: function (oEvent) {
+
             const files = oEvent.getParameter("files");
 
             if (!files || files.length === 0) {
@@ -46,15 +46,68 @@ sap.ui.define([
 
         _displayPreview(csvText) {
 
+            // Split CSV into rows
             const rows = csvText
                 .trim()
-                .split("\n")
+                .split(/\r?\n/)
                 .map(row => row.split(","));
+
+            if (rows.length < 2) {
+                MessageToast.show("CSV contains no data.");
+                return;
+            }
 
             const headers = rows[0];
 
-            const data = rows.slice(1, 11);
+            // Complete dataset
+            const allRows = rows.slice(1);
 
+            // Only first 10 rows for preview
+            const previewRows = allRows.slice(0, 10);
+
+            // Statistics
+            const totalRows = allRows.length;
+            const totalColumns = headers.length;
+
+            let numericColumns = 0;
+            let textColumns = 0;
+            let missingValues = 0;
+
+            headers.forEach((header, index) => {
+
+                let numeric = true;
+
+                allRows.forEach(row => {
+
+                    const value = row[index];
+
+                    if (!value || value.trim() === "") {
+                        missingValues++;
+                        return;
+                    }
+
+                    if (isNaN(Number(value))) {
+                        numeric = false;
+                    }
+
+                });
+
+                if (numeric) {
+                    numericColumns++;
+                } else {
+                    textColumns++;
+                }
+
+            });
+
+            // Update statistics
+            this.byId("rowsText").setText(totalRows.toString());
+            this.byId("columnsText").setText(totalColumns.toString());
+            this.byId("numericText").setText(numericColumns.toString());
+            this.byId("textText").setText(textColumns.toString());
+            this.byId("missingText").setText(missingValues.toString());
+
+            // Preview Table
             const table = this.byId("previewTable");
 
             table.destroyColumns();
@@ -72,13 +125,15 @@ sap.ui.define([
 
             });
 
-            data.forEach(row => {
+            previewRows.forEach(row => {
 
-                const cells = row.map(value =>
-                    new sap.m.Text({
-                        text: value
-                    })
-                );
+                const cells = headers.map((header, index) => {
+
+                    return new sap.m.Text({
+                        text: row[index] || ""
+                    });
+
+                });
 
                 table.addItem(
                     new sap.m.ColumnListItem({
@@ -88,7 +143,11 @@ sap.ui.define([
 
             });
 
-            MessageToast.show("Preview Loaded");
+            MessageToast.show(
+                "Dataset loaded successfully.\n" +
+                totalRows + " rows • " +
+                totalColumns + " columns"
+            );
 
         }
 

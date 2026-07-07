@@ -2,7 +2,8 @@
     controllerName="ai.businessanalyst.datasetmanager.controller.DatasetManager"
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
-    xmlns:unified="sap.ui.unified">
+    xmlns:unified="sap.ui.unified"
+    xmlns:form="sap.ui.layout.form">
 
     <Page title="AI Business Analyst">
 
@@ -57,6 +58,35 @@
 
                 </Panel>
 
+                <!-- Dataset Statistics -->
+                <Panel
+                    headerText="📊 Dataset Statistics"
+                    class="sapUiMediumMarginTop">
+
+                    <form:SimpleForm
+                        id="statsForm"
+                        editable="false"
+                        layout="ResponsiveGridLayout">
+
+                        <Label text="Rows"/>
+                        <Text id="rowsText" text="0"/>
+
+                        <Label text="Columns"/>
+                        <Text id="columnsText" text="0"/>
+
+                        <Label text="Numeric Columns"/>
+                        <Text id="numericText" text="0"/>
+
+                        <Label text="Text Columns"/>
+                        <Text id="textText" text="0"/>
+
+                        <Label text="Missing Values"/>
+                        <Text id="missingText" text="0"/>
+
+                    </form:SimpleForm>
+
+                </Panel>
+
                 <!-- Dataset Preview -->
                 <Panel
                     headerText="📋 Dataset Preview"
@@ -65,11 +95,9 @@
                     <Table
                         id="previewTable"
                         inset="false"
+                        width="100%"
                         growing="true"
-                        growingThreshold="10"
-                        width="100%">
-
-                    </Table>
+                        growingThreshold="10"/>
 
                 </Panel>
 
