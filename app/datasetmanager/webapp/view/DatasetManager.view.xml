@@ -2,8 +2,12 @@
     controllerName="ai.businessanalyst.datasetmanager.controller.DatasetManager"
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
+    xmlns:core="sap.ui.core"
     xmlns:unified="sap.ui.unified"
-    xmlns:form="sap.ui.layout.form">
+    xmlns:form="sap.ui.layout.form"
+    xmlns:viz="sap.viz.ui5.controls"
+    xmlns:viz.data="sap.viz.ui5.data"
+    xmlns:viz.feeds="sap.viz.ui5.controls.common.feeds">
 
     <Page title="AI Business Analyst">
 
@@ -24,7 +28,7 @@
 
                     <SearchField
                         width="100%"
-                        placeholder="Ask a business question..." />
+                        placeholder="Ask a business question..."/>
 
                     <Button
                         text="Ask AI"
@@ -98,6 +102,141 @@
                         width="100%"
                         growing="true"
                         growingThreshold="10"/>
+
+                </Panel>
+
+                <!-- Column Information -->
+                <Panel
+                    headerText="🔍 Column Information"
+                    class="sapUiMediumMarginTop">
+
+                    <Table
+                        id="columnTable"
+                        inset="false">
+
+                        <columns>
+
+                            <Column>
+                                <header>
+                                    <Label text="Column"/>
+                                </header>
+                            </Column>
+
+                            <Column>
+                                <header>
+                                    <Label text="Detected Type"/>
+                                </header>
+                            </Column>
+
+                            <Column>
+                                <header>
+                                    <Label text="Missing"/>
+                                </header>
+                            </Column>
+
+                        </columns>
+
+                    </Table>
+
+                </Panel>
+
+                <!-- AI Dataset Summary -->
+                <Panel
+                    headerText="🤖 AI Dataset Summary"
+                    class="sapUiMediumMarginTop">
+
+                    <VBox class="sapUiSmallMargin">
+
+                        <FormattedText
+                            id="aiSummary"
+                            htmlText="Upload a dataset to generate insights."/>
+
+                    </VBox>
+
+                </Panel>
+
+                <!-- AI Chart Recommendations -->
+                <Panel
+                    headerText="🤖 AI Chart Recommendations"
+                    class="sapUiMediumMarginTop">
+
+                    <List id="recommendationList"/>
+
+                </Panel>
+
+                <!-- Analytics Studio -->
+                <Panel
+                    headerText="📈 Analytics Studio"
+                    class="sapUiMediumMarginTop">
+
+                    <VBox class="sapUiSmallMargin">
+
+                        <HBox
+                            justifyContent="SpaceBetween"
+                            alignItems="End">
+
+                            <VBox width="30%">
+
+                                <Label text="X-Axis"/>
+
+                                <Select
+                                    id="xAxisSelect"
+                                    width="100%"/>
+
+                            </VBox>
+
+                            <VBox width="30%">
+
+                                <Label text="Y-Axis"/>
+
+                                <Select
+                                    id="yAxisSelect"
+                                    width="100%"/>
+
+                            </VBox>
+
+                            <VBox width="30%">
+
+                                <Label text="Chart Type"/>
+
+                                <Select
+                                    id="chartTypeSelect"
+                                    width="100%"
+                                    selectedKey="column">
+
+                                    <core:Item
+                                        key="column"
+                                        text="📊 Bar Chart"/>
+
+                                    <core:Item
+                                        key="line"
+                                        text="📈 Line Chart"/>
+
+                                    <core:Item
+                                        key="pie"
+                                        text="🥧 Pie Chart"/>
+
+                                </Select>
+
+                            </VBox>
+
+                        </HBox>
+
+                        <Button
+                            text="Generate Chart"
+                            type="Emphasized"
+                            icon="sap-icon://business-objects-experience"
+                            class="sapUiMediumMarginTop"
+                            press=".onGenerateChart"/>
+
+                        <viz:VizFrame
+                            id="barChart"
+                            width="100%"
+                            height="500px"
+                            vizType="column"
+                            class="sapUiMediumMarginTop"/>
+
+                    </VBox>
 
                 </Panel>
 

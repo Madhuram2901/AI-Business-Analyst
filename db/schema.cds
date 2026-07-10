@@ -1,12 +1,25 @@
 namespace ai.businessanalyst;
 
-using { managed } from '@sap/cds/common';
+using { cuid, managed } from '@sap/cds/common';
 
-entity Dataset : managed {
-    key ID          : UUID;
-    name            : String(100);
-    description     : String(255);
-    source          : String(50);
-    uploadedBy      : String(100);
-    status          : String(30);
+entity Dataset : cuid, managed {
+
+    datasetName      : String(255);
+    fileName         : String(255);
+    fileType         : String(20);
+    fileSize         : Integer;
+
+    totalRows        : Integer;
+    totalColumns     : Integer;
+
+    numericColumns   : Integer;
+    textColumns      : Integer;
+
+    missingValues    : Integer;
+    qualityScore     : Integer;
+
+    status           : String(30) default 'Uploaded';
+
+    aiSummary        : LargeString;
+
 }

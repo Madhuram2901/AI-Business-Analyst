@@ -49,7 +49,9 @@
       "libs": {
         "sap.m": {},
         "sap.ui.core": {},
-        "sap.tnt": {}
+        "sap.tnt": {},
+        "sap.viz": {},
+        "sap.ui.layout": {}
       }
     },
     "contentDensities": {

@@ -1,13 +1,40 @@
 sap.ui.define([
     "sap/ui/core/mvc/Controller",
-    "sap/m/MessageToast"
-], function (Controller, MessageToast) {
+    "sap/m/MessageToast",
+    "sap/ui/core/Item",
+    "sap/m/Column",
+    "sap/m/ColumnListItem",
+    "sap/m/Text",
+    "sap/m/ObjectStatus",
+    "sap/m/Label",
+    "sap/m/StandardListItem",
+    "ai/businessanalyst/datasetmanager/utils/csvParser",
+    "ai/businessanalyst/datasetmanager/utils/datasetAnalyzer",
+    "ai/businessanalyst/datasetmanager/utils/chartGenerator",
+    "ai/businessanalyst/datasetmanager/utils/datasetService"
+], function (
+    Controller,
+    MessageToast,
+    Item,
+    Column,
+    ColumnListItem,
+    Text,
+    ObjectStatus,
+    Label,
+    StandardListItem,
+    csvParser,
+    datasetAnalyzer,
+    chartGenerator,
+    datasetService
+) {
     "use strict";
 
     return Controller.extend("ai.businessanalyst.datasetmanager.controller.DatasetManager", {
 
         onInit: function () {
             this._selectedFile = null;
+            this._headers = [];
+            this._rows = [];
         },
 
         onFileSelected: function (oEvent) {
@@ -21,6 +48,7 @@ sap.ui.define([
             this._selectedFile = files[0];
 
             MessageToast.show("Selected: " + this._selectedFile.name);
+
         },
 
         onUploadPress: function () {
@@ -33,121 +61,243 @@ sap.ui.define([
             const reader = new FileReader();
 
             reader.onload = (e) => {
-
-                const csv = e.target.result;
-
-                this._displayPreview(csv);
-
+                this._displayPreview(e.target.result);
             };
 
             reader.readAsText(this._selectedFile);
 
         },
 
-        _displayPreview(csvText) {
+        _displayPreview: function (csvText) {
 
-            // Split CSV into rows
-            const rows = csvText
-                .trim()
-                .split(/\r?\n/)
-                .map(row => row.split(","));
+            const parsed = csvParser.parse(csvText);
 
-            if (rows.length < 2) {
-                MessageToast.show("CSV contains no data.");
-                return;
-            }
-
-            const headers = rows[0];
-
-            // Complete dataset
-            const allRows = rows.slice(1);
-
-            // Only first 10 rows for preview
+            const headers = parsed.headers;
+            const allRows = parsed.rows;
             const previewRows = allRows.slice(0, 10);
 
-            // Statistics
-            const totalRows = allRows.length;
-            const totalColumns = headers.length;
+            this._headers = headers;
+            this._rows = allRows;
 
-            let numericColumns = 0;
-            let textColumns = 0;
-            let missingValues = 0;
+            const analysis = datasetAnalyzer.analyze(headers, allRows);
 
-            headers.forEach((header, index) => {
+            // ===============================
+            // Save Dataset Metadata
+            // ===============================
 
-                let numeric = true;
+            const qualityScore = Math.max(
+                0,
+                100 - Math.round(
+                    (analysis.missingValues /
+                        (analysis.totalRows * analysis.totalColumns)) * 100
+                )
+            );
 
-                allRows.forEach(row => {
+            const payload = {
 
-                    const value = row[index];
+                datasetName: this._selectedFile.name.replace(".csv", ""),
 
-                    if (!value || value.trim() === "") {
-                        missingValues++;
-                        return;
-                    }
+                fileName: this._selectedFile.name,
 
-                    if (isNaN(Number(value))) {
-                        numeric = false;
-                    }
+                fileType: "CSV",
 
+                fileSize: this._selectedFile.size,
+
+                totalRows: analysis.totalRows,
+
+                totalColumns: analysis.totalColumns,
+
+                numericColumns: analysis.numericColumns,
+
+                textColumns: analysis.textColumns,
+
+                missingValues: analysis.missingValues,
+
+                qualityScore: qualityScore,
+
+                status: "Uploaded",
+
+                aiSummary: ""
+
+            };
+
+            datasetService.saveDataset(payload)
+                .then(function () {
+                    MessageToast.show("Dataset metadata saved successfully.");
+                })
+                .catch(function (error) {
+                    console.error(error);
+                    MessageToast.show("Failed to save dataset metadata.");
                 });
 
-                if (numeric) {
-                    numericColumns++;
-                } else {
-                    textColumns++;
-                }
+            // ===============================
+            // Statistics
+            // ===============================
+
+            this.byId("rowsText").setText(String(analysis.totalRows));
+            this.byId("columnsText").setText(String(analysis.totalColumns));
+            this.byId("numericText").setText(String(analysis.numericColumns));
+            this.byId("textText").setText(String(analysis.textColumns));
+            this.byId("missingText").setText(String(analysis.missingValues));
+
+            // ===============================
+            // Populate Axis Dropdowns
+            // ===============================
+
+            const xSelect = this.byId("xAxisSelect");
+            const ySelect = this.byId("yAxisSelect");
+
+            xSelect.removeAllItems();
+            ySelect.removeAllItems();
+
+            headers.forEach(function (header) {
+
+                xSelect.addItem(new Item({
+                    key: header,
+                    text: header
+                }));
+
+                ySelect.addItem(new Item({
+                    key: header,
+                    text: header
+                }));
 
             });
 
-            // Update statistics
-            this.byId("rowsText").setText(totalRows.toString());
-            this.byId("columnsText").setText(totalColumns.toString());
-            this.byId("numericText").setText(numericColumns.toString());
-            this.byId("textText").setText(textColumns.toString());
-            this.byId("missingText").setText(missingValues.toString());
+            if (headers.length > 1) {
+                xSelect.setSelectedKey(headers[0]);
+                ySelect.setSelectedKey(headers[1]);
+            }
 
-            // Preview Table
+            // ===============================
+            // AI Recommendations
+            // ===============================
+
+            const recommendationList = this.byId("recommendationList");
+
+            if (recommendationList && analysis.recommendations) {
+
+                recommendationList.removeAllItems();
+
+                analysis.recommendations.forEach((recommendation) => {
+
+                    recommendationList.addItem(new StandardListItem({
+
+                        title: recommendation.title,
+                        description: recommendation.description,
+                        type: "Active",
+
+                        press: () => {
+
+                            this.byId("xAxisSelect").setSelectedKey(recommendation.x);
+                            this.byId("yAxisSelect").setSelectedKey(recommendation.y);
+                            this.byId("chartTypeSelect").setSelectedKey(recommendation.chart);
+
+                            this.onGenerateChart();
+
+                        }
+
+                    }));
+
+                });
+
+            }
+
+            // ===============================
+            // Column Information
+            // ===============================
+
+            const columnTable = this.byId("columnTable");
+
+            columnTable.destroyItems();
+
+            analysis.profile.forEach(function (column) {
+
+                columnTable.addItem(new ColumnListItem({
+
+                    cells: [
+
+                        new Text({
+                            text: column.name
+                        }),
+
+                        new ObjectStatus({
+                            text: column.type,
+                            state: column.type === "Number" ? "Success" : "Information"
+                        }),
+
+                        new Text({
+                            text: String(column.missing)
+                        })
+
+                    ]
+
+                }));
+
+            });
+
+            // ===============================
+            // Dataset Preview
+            // ===============================
+
             const table = this.byId("previewTable");
 
             table.destroyColumns();
             table.destroyItems();
 
-            headers.forEach(header => {
+            headers.forEach(function (header) {
 
-                table.addColumn(
-                    new sap.m.Column({
-                        header: new sap.m.Label({
-                            text: header
-                        })
+                table.addColumn(new Column({
+
+                    header: new Label({
+                        text: header
                     })
-                );
+
+                }));
 
             });
 
-            previewRows.forEach(row => {
+            previewRows.forEach(function (row) {
 
-                const cells = headers.map((header, index) => {
+                const cells = headers.map(function (header, index) {
 
-                    return new sap.m.Text({
+                    return new Text({
                         text: row[index] || ""
                     });
 
                 });
 
-                table.addItem(
-                    new sap.m.ColumnListItem({
-                        cells: cells
-                    })
-                );
+                table.addItem(new ColumnListItem({
+                    cells: cells
+                }));
 
             });
 
-            MessageToast.show(
-                "Dataset loaded successfully.\n" +
-                totalRows + " rows • " +
-                totalColumns + " columns"
+            MessageToast.show("Dataset loaded successfully.");
+
+        },
+
+        onGenerateChart: function () {
+
+            const xAxis = this.byId("xAxisSelect").getSelectedKey();
+            const yAxis = this.byId("yAxisSelect").getSelectedKey();
+            const chartType = this.byId("chartTypeSelect").getSelectedKey();
+
+            if (!xAxis || !yAxis) {
+                MessageToast.show("Please select X and Y axes.");
+                return;
+            }
+
+            chartGenerator.createChart(
+                this.byId("barChart"),
+                this._headers,
+                this._rows,
+                xAxis,
+                yAxis,
+                chartType
             );
+
+            MessageToast.show("Chart generated successfully.");
 
         }
 
