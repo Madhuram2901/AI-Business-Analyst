@@ -1,0 +1,9 @@
+<mvc:View
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m">
+    <Page title="Settings" showHeader="false">
+        <content>
+            <Text text="Configuration Settings Workspace Placeholder" />
+        </content>
+    </Page>
+</mvc:View>

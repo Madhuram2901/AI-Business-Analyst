@@ -1,0 +1,22 @@
+<mvc:View
+    controllerName="ai.businessanalyst.datasetmanager.controller.AIAssistant"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    height="100%">
+    <VBox height="100%" class="sapUiContentPadding">
+        <Title text="🤖 AI Natural Language Assistant" level="H1" class="sapUiSmallMarginBottom"/>
+        <Text text="Query your active analytical datasets in plain natural language to reveal deeper hidden variances."/>
+
+        <!-- Chat History Scroll Area Container -->
+        <ScrollContainer height="70%" width="100%" vertical="true" horizontal="false" class="sapUiMediumMarginTop sapUiBaseBorder" style="background: #fafafa; border: 1px solid #e5e5e5; border-radius: 0.5rem;">
+            <List id="chatFeedList" noDataText="No active inquiries initialized yet. Ask an analytical question below to start." showSeparators="Inner" class="sapUiResponsiveMargin"/>
+        </ScrollContainer>
+
+        <!-- Message Processing Field Input Box -->
+        <HBox width="100%" alignItems="Center" class="sapUiMediumMarginTop">
+            <Input id="aiChatInputField" placeholder="Type your data query (e.g., 'Find anomalous revenue distribution curves')..." width="85%" submit=".onSendChatMessage"/>
+            <ToolbarSpacer width="1%"/>
+            <Button text="Send Query" type="Emphasized" icon="sap-icon://paper-plane" width="14%" press=".onSendChatMessage"/>
+        </HBox>
+    </VBox>
+</mvc:View>

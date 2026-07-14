@@ -1,0 +1,9 @@
+<mvc:View
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m">
+    <Page title="Reports" showHeader="false">
+        <content>
+            <Text text="Reports Module Workspace Placeholder" />
+        </content>
+    </Page>
+</mvc:View>

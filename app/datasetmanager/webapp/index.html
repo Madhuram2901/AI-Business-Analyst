@@ -6,8 +6,12 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <title>AI Business Analyst</title>
     <style>
+        /* Force full layout view encapsulation constraints across root nodes */
         html, body, body > div, #container, #container-uiarea {
-            height: 100%;
+            height: 100% !important;
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* Removes the double vertical scrollbars */
         }
     </style>
     <script
@@ -21,15 +25,18 @@
         data-sap-ui-compat-version="edge"
         data-sap-ui-async="true"
         data-sap-ui-frame-options="trusted"
+        data-sap-ui-xx-fakeTopLevelFormFactor="true"
     ></script>
 </head>
 <body class="sapUiBody sapUiSizeCompact" id="content">
+    <!-- FIXED: Added explicit inline styling rules to force 100% view height inheritance -->
     <div
         data-sap-ui-component
         data-name="ai.businessanalyst.datasetmanager"
         data-id="container"
         data-settings='{"id" : "ai.businessanalyst.datasetmanager"}'
         data-handle-validation="true"
+        style="height: 100%; width: 100%;"
     ></div>
 </body>
 </html>
