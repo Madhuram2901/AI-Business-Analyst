@@ -73,11 +73,6 @@
                                 <Title text="📁 Dataset Manager Hub" level="H1"/>
                                 <Text text="Upload corporate CSV sheets, inspect metadata distributions, and evaluate target column arrays." class="sapUiSmallMarginBottom"/>
 
-                                <Toolbar class="sapUiMediumMarginTop">
-                                    <SearchField width="100%" placeholder="Ask a business question regarding this dataset..."/>
-                                    <Button text="Ask AI" type="Emphasized" icon="sap-icon://discussion-2"/>
-                                </Toolbar>
-
                                 <layout:Grid id="uploaderGridContainer" defaultSpan="XL6 L6 M6 S12" class="sapUiMediumMarginTop">
                                     <!-- Upload Card Container Box -->
                                     <Panel headerText="📁 Upload Dataset File" width="100%">
@@ -116,8 +111,48 @@
                                     </Panel>
                                 </layout:Grid>
 
+                                <!-- Phase 4: Interactive Data Transformation & Cleaning Workspace -->
+                                <Panel headerText="🛠️ Data Transformation &amp; Cleaning Workspace" class="sapUiMediumMarginTop" width="100%">
+                                    <HBox alignItems="Center" wrap="Wrap" justifyContent="Start">
+                                        <VBox class="sapUiSmallMarginEnd" width="280px">
+                                            <Label text="Data Remediation Mode:" class="sapUiBoldText"/>
+                                            <Text text="Execute inline operations to fix structural data issues."/>
+                                        </VBox>
+                                        <Button text="Impute Missing Fields (Fill Nulls)" 
+                                                type="Accept" 
+                                                icon="sap-icon://eraser" 
+                                                press=".onImputeMissingFields" 
+                                                class="sapUiSmallMarginEnd sapUiSmallMarginTop"/>
+                                        <Button text="Purge Statistical Outliers" 
+                                                type="Reject" 
+                                                icon="sap-icon://delete" 
+                                                press=".onPurgeDatasetOutliers" 
+                                                class="sapUiSmallMarginTop"/>
+                                    </HBox>
+                                </Panel>
+
                                 <!-- Table Preview Container -->
                                 <Panel headerText="📋 Top 10 Rows Matrix Data Preview" class="sapUiMediumMarginTop">
+                                    <!-- Phase 2: Interactive Custom Query Bay Toolbar -->
+                                    <HBox alignItems="Center" wrap="Wrap" class="sapUiSmallMarginBottom" justifyContent="Start">
+                                        <Label text="Query Target Column:" class="sapUiSmallMarginEnd sapUiAlignmentCenter"/>
+                                        <Select id="queryColumnSelect" width="180px" class="sapUiSmallMarginEnd"/>
+                                        
+                                        <Label text="Operator:" class="sapUiSmallMarginEnd sapUiAlignmentCenter"/>
+                                        <Select id="queryOperatorSelect" width="140px" class="sapUiSmallMarginEnd">
+                                            <core:Item key="Contains" text="Contains"/>
+                                            <core:Item key="Equals" text="Equals (==)"/>
+                                            <core:Item key="GreaterThan" text="Greater Than (>)"/>
+                                            <core:Item key="LessThan" text="Less Than (&lt;)"/>
+                                        </Select>
+
+                                        <Label text="Value:" class="sapUiSmallMarginEnd sapUiAlignmentCenter"/>
+                                        <Input id="queryValueInput" width="200px" placeholder="Enter filter value..." class="sapUiSmallMarginEnd"/>
+                                        
+                                        <Button text="Run Custom Query" type="Emphasized" icon="sap-icon://filter" press=".onRunCustomQuery" class="sapUiSmallMarginEnd"/>
+                                        <Button text="Reset View" type="Ghost" icon="sap-icon://refresh" press=".onResetQueryFilter"/>
+                                    </HBox>
+
                                     <Table id="previewTable" inset="false" width="100%" growing="true" growingThreshold="10" noDataText="Awaiting workbook upload to render preview rows..."/>
                                 </Panel>
 

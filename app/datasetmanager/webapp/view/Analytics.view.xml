@@ -2,77 +2,58 @@
     controllerName="ai.businessanalyst.datasetmanager.controller.Analytics"
     xmlns:mvc="sap.ui.core.mvc"
     xmlns:core="sap.ui.core"
-    xmlns="sap.m">
-
-    <Page title="Analytics Studio" showHeader="false" class="sapUiContentPadding">
+    xmlns="sap.m"
+    height="100%">
+    
+    <Page showHeader="false" height="100%">
         <content>
-            <VBox class="sapUiSmallMargin">
-                <Title text="📊 Analytics Studio" level="H2" class="sapUiSmallMarginBottom"/>
-                <Text text="Select your dimensions to configure visualizations and generate contextual deep learning data summaries."/>
-                
-                <core:HTML content="&lt;hr style='border: 0; height: 1px; background: #e5e5e5; margin: 1.5rem 0;' /&gt;"/>
-
-                <!-- Top Row Configuration Parameters -->
-                <HBox class="sapUiSmallMarginBottom" alignItems="Center">
-                    <VBox class="sapUiMediumMarginEnd">
-                        <Label text="X-Axis Dimension:"/>
-                        <Select id="xAxisSelect" width="200px">
-                            <!-- Items will dynamically bind to uploaded dataset structural keys -->
-                        </Select>
-                    </VBox>
-                    <VBox class="sapUiMediumMarginEnd">
-                        <Label text="Y-Axis Metric:"/>
-                        <Select id="yAxisSelect" width="200px">
-                            <!-- Items bind dynamically to numeric dataset metrics -->
-                        </Select>
-                    </VBox>
-                    <VBox class="sapUiMediumMarginEnd">
-                        <Label text="Chart Variant:"/>
-                        <Select id="chartTypeSelect" width="180px">
-                            <core:Item key="bar" text="Bar Chart"/>
-                            <core:Item key="line" text="Line Trendline"/>
-                            <core:Item key="scatter" text="Scatter Layout"/>
-                        </Select>
-                    </VBox>
-                    <Button text="Generate Insights" type="Emphasized" press=".onGenerateChart" class="sapUiLargeMarginTop"/>
-                </HBox>
-
-                <!-- Grid Split: Analytics Rendering Canvas vs AI Executive Clarity Panel -->
-                <FlexBox direction="Row" wrap="Wrap" width="100%" justifyContent="SpaceBetween" class="sapUiMediumMarginTop">
+            <ScrollContainer height="100%" width="100%" vertical="true" horizontal="false" class="sapUiContentPadding">
+                <VBox class="sapUiMediumMargin">
                     
-                    <!-- Left Workspace: The Graphic Data Chart Container (60% Width) -->
-                    <VBox width="60%">
-                        <Panel headerText="Visual Chart Render" width="100%" height="450px" expandable="false">
-                            <content>
-                                <VBox id="chartRenderContainer" alignItems="Center" justifyContent="Center" height="100%">
-                                    <Text text="No dataset charts generated yet. Apply axes configurations above." class="sapUiTextMuted"/>
-                                </VBox>
-                            </content>
-                        </Panel>
-                    </VBox>
+                    <Title text="📊 Automated Data Analytics &amp; Insights" level="H1"/>
+                    <Text text="Review computed ML trends, variance patterns, and perform context-matching searches across your records." class="sapUiSmallMarginBottom"/>
 
-                    <!-- Right Workspace: Clean Executive AI Summary Interpretation Card (38% Width) -->
-                    <VBox width="38%">
-                        <Panel headerText="🧠 AI Insight Clarity Console" width="100%" height="450px" expandable="false">
-                            <content>
-                                <VBox class="sapUiSmallMargin">
-                                    <MessageStrip 
-                                        text="Automated Data Clarity Enabled" 
-                                        type="Information" 
-                                        showIcon="true" 
-                                        showCloseButton="false"/>
-                                    
-                                    <Text id="aiExplanationText" 
-                                          text="Once visual trendlines generate, the integrated SAP BTP runtime processes column distributions against seasonal baselines to display automated root-cause explanations here." 
-                                          wrapping="true" 
-                                          class="sapUiMediumMarginTop"/>
-                                </VBox>
-                            </content>
-                        </Panel>
-                    </VBox>
+                    <!-- Automated AI & ML Pattern Diagnostics Panel (Moved from Main Page) -->
+                    <Panel headerText="🤖 Automated AI &amp; ML Pattern Diagnostics" class="sapUiMediumMarginTop" width="100%">
+                        <VBox class="sapUiSmallMargin">
+                            <HBox alignItems="Center" class="sapUiSmallMarginBottom">
+                                <core:Icon src="sap-icon://activate" class="sapUiSmallMarginEnd" color="#1b6dd1"/>
+                                <Title text="System Cognitive Data Summary" level="H4"/>
+                            </HBox>
+                            
+                            <!-- Binds directly to the shared session model updated by Main controller -->
+                            <Text text="{activeSession>/aiSummary}" class="sapUiMediumMarginBottom"/>
+                            
+                            <HBox wrap="Wrap" class="sapUiTinyMarginTop">
+                                <ObjectStatus title="Data Quality Index" text="{activeSession>/qualityScore}" state="{activeSession>/qualityState}" class="sapUiMediumMarginEnd"/>
+                                <ObjectStatus title="Statistical Outliers Detected" text="{activeSession>/anomalyCount}" state="{activeSession>/anomalyState}"/>
+                            </HBox>
+                        </VBox>
+                    </Panel>
 
-                </FlexBox>
-            </VBox>
+                    <!-- Analytics Search Bar Section -->
+                    <Panel headerText="🔍 Smart Pattern Analytics Search" class="sapUiMediumMarginTop" width="100%">
+                        <VBox>
+                            <Toolbar>
+                                <SearchField id="analyticsSearchField" width="100%" placeholder="Search for text matches, categorical rows, or specific values across this dataset..." search=".onAnalyticsSearch"/>
+                                <Button text="Clear Search" type="Ghost" icon="sap-icon://refresh" press=".onClearAnalyticsSearch"/>
+                            </Toolbar>
+
+                            <!-- Live search metrics output list table grid -->
+                            <Table id="analyticsResultsTable" inset="false" width="100%" class="sapUiMediumMarginTop" noDataText="Use the search bar above to look up specific patterns in the active dataset.">
+                                <columns>
+                                    <Column width="80px"><header><Label text="Row Index"/></header></Column>
+                                    <Column><header><Label text="Row Raw JSON Contents Map Records"/></header></Column>
+                                </columns>
+                                <items>
+                                    <!-- Dynamic binding rows populated by local filtering -->
+                                </items>
+                            </Table>
+                        </VBox>
+                    </Panel>
+
+                </VBox>
+            </ScrollContainer>
         </content>
     </Page>
 </mvc:View>
