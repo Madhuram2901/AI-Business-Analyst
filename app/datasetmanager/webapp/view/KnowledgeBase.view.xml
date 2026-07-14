@@ -1,0 +1,12 @@
+<mvc:View
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    height="100%"> <!-- Added height here -->
+    <VBox class="sapUiResponsiveContentPadding sapUiSmallMargin" width="100%">
+        <Title text="📚 Enterprise Knowledge Base" level="H2" class="sapUiSmallMarginBottom"/>
+        <Text text="Manage standard reference documentation used for contextual AI execution." class="sapUiSmallMarginBottom"/>
+        <UploadCollection 
+            id="kbUploadCollection" 
+            noDataText="No policy logs indexed yet. Sync operational catalogs to enable enhanced vector parsing capabilities."/>
+    </VBox>
+</mvc:View>

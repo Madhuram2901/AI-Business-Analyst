@@ -1,0 +1,7 @@
+<mvc:View
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m">
+    <VBox class="sapUiSmallMargin">
+        <Text text="Dashboard View Operational Context Placeholder" />
+    </VBox>
+</mvc:View>

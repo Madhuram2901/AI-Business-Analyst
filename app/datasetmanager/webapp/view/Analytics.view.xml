@@ -1,0 +1,78 @@
+<mvc:View
+    controllerName="ai.businessanalyst.datasetmanager.controller.Analytics"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns:core="sap.ui.core"
+    xmlns="sap.m">
+
+    <Page title="Analytics Studio" showHeader="false" class="sapUiContentPadding">
+        <content>
+            <VBox class="sapUiSmallMargin">
+                <Title text="📊 Analytics Studio" level="H2" class="sapUiSmallMarginBottom"/>
+                <Text text="Select your dimensions to configure visualizations and generate contextual deep learning data summaries."/>
+                
+                <core:HTML content="&lt;hr style='border: 0; height: 1px; background: #e5e5e5; margin: 1.5rem 0;' /&gt;"/>
+
+                <!-- Top Row Configuration Parameters -->
+                <HBox class="sapUiSmallMarginBottom" alignItems="Center">
+                    <VBox class="sapUiMediumMarginEnd">
+                        <Label text="X-Axis Dimension:"/>
+                        <Select id="xAxisSelect" width="200px">
+                            <!-- Items will dynamically bind to uploaded dataset structural keys -->
+                        </Select>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd">
+                        <Label text="Y-Axis Metric:"/>
+                        <Select id="yAxisSelect" width="200px">
+                            <!-- Items bind dynamically to numeric dataset metrics -->
+                        </Select>
+                    </VBox>
+                    <VBox class="sapUiMediumMarginEnd">
+                        <Label text="Chart Variant:"/>
+                        <Select id="chartTypeSelect" width="180px">
+                            <core:Item key="bar" text="Bar Chart"/>
+                            <core:Item key="line" text="Line Trendline"/>
+                            <core:Item key="scatter" text="Scatter Layout"/>
+                        </Select>
+                    </VBox>
+                    <Button text="Generate Insights" type="Emphasized" press=".onGenerateChart" class="sapUiLargeMarginTop"/>
+                </HBox>
+
+                <!-- Grid Split: Analytics Rendering Canvas vs AI Executive Clarity Panel -->
+                <FlexBox direction="Row" wrap="Wrap" width="100%" justifyContent="SpaceBetween" class="sapUiMediumMarginTop">
+                    
+                    <!-- Left Workspace: The Graphic Data Chart Container (60% Width) -->
+                    <VBox width="60%">
+                        <Panel headerText="Visual Chart Render" width="100%" height="450px" expandable="false">
+                            <content>
+                                <VBox id="chartRenderContainer" alignItems="Center" justifyContent="Center" height="100%">
+                                    <Text text="No dataset charts generated yet. Apply axes configurations above." class="sapUiTextMuted"/>
+                                </VBox>
+                            </content>
+                        </Panel>
+                    </VBox>
+
+                    <!-- Right Workspace: Clean Executive AI Summary Interpretation Card (38% Width) -->
+                    <VBox width="38%">
+                        <Panel headerText="🧠 AI Insight Clarity Console" width="100%" height="450px" expandable="false">
+                            <content>
+                                <VBox class="sapUiSmallMargin">
+                                    <MessageStrip 
+                                        text="Automated Data Clarity Enabled" 
+                                        type="Information" 
+                                        showIcon="true" 
+                                        showCloseButton="false"/>
+                                    
+                                    <Text id="aiExplanationText" 
+                                          text="Once visual trendlines generate, the integrated SAP BTP runtime processes column distributions against seasonal baselines to display automated root-cause explanations here." 
+                                          wrapping="true" 
+                                          class="sapUiMediumMarginTop"/>
+                                </VBox>
+                            </content>
+                        </Panel>
+                    </VBox>
+
+                </FlexBox>
+            </VBox>
+        </content>
+    </Page>
+</mvc:View>
