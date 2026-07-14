@@ -1,42 +1,80 @@
 sap.ui.define([
     "sap/ui/core/mvc/Controller",
-    "sap/m/MessageToast"
-], function (Controller, MessageToast) {
+    "sap/m/MessageToast",
+    "sap/ui/model/json/JSONModel",
+    "sap/m/ColumnListItem",
+    "sap/m/Text"
+], function (Controller, MessageToast, JSONModel, ColumnListItem, Text) {
     "use strict";
 
     return Controller.extend("ai.businessanalyst.datasetmanager.controller.Analytics", {
         
         onInit: function () {
-            // This lifecycle hook runs when the analytics page first initializes
+            // Setup an independent model for rendering search items locally
+            var oResultsModel = new JSONModel({ items: [] });
+            this.getView().setModel(oResultsModel, "localResults");
         },
 
         /**
-         * Triggered when the user clicks the "Generate Insights" button.
-         * Extracts layout settings and simulates the AI interpretation text delivery.
+         * Runs a text-matching search across the stringified dataset row objects
          */
-        onGenerateChart: function () {
-            var oView = this.getView();
-            var sXAxis = oView.byId("xAxisSelect").getSelectedItem() ? oView.byId("xAxisSelect").getSelectedItem().getText() : "Dimensions";
-            var sYAxis = oView.byId("yAxisSelect").getSelectedItem() ? oView.byId("yAxisSelect").getSelectedItem().getText() : "Metrics";
-            var sChartType = oView.byId("chartTypeSelect").getSelectedKey();
+        onAnalyticsSearch: function (oEvent) {
+            var sQuery = oEvent.getParameter("query") || this.getView().byId("analyticsSearchField").getValue();
+            sQuery = sQuery.trim().toLowerCase();
 
-            // 1. Alert the UI that the execution loop has kicked off
-            MessageToast.show("Processing layout parameters with AI pipeline...");
-
-            // 2. Mocking the generative narrative response text locally.
-            // In the next phase, this exact text string will dynamically map to your CAP /srv layer response!
-            var sGeneratedInsight = "📈 Executive Insight Summary:\n\n" +
-                "Analyzing '" + sYAxis + "' across '" + sXAxis + "' reveals a highly irregular distribution. " +
-                "A structural baseline deviation (~18.4%) is observed within the upper quartile cluster. " +
-                "The current '" + sChartType + "' trendline indicates that this variance is heavily driven by cyclical processing spikes " +
-                "rather than linear regression anomalies. \n\n" +
-                "💡 Recommended Action: Optimize resource allocation maps during these peak transactional windows to preserve backend efficiency limits.";
-
-            // 3. Update the text string inside the AI Clarity Console panel card container
-            var oInsightTextElement = oView.byId("aiExplanationText");
-            if (oInsightTextElement) {
-                oInsightTextElement.setText(sGeneratedInsight);
+            if (!sQuery) {
+                MessageToast.show("Please enter a search phrase first.");
+                return;
             }
+
+            // Pull active records out from global model state
+            var oSession = this.getOwnerComponent().getModel("activeSession");
+            var aTargetRows = oSession.getProperty("/cachedRowsForSearching");
+
+            if (!aTargetRows || aTargetRows.length === 0) {
+                MessageToast.show("No active dataset loaded. Please go to the Dataset Manager tab and upload a CSV.");
+                return;
+            }
+
+            // Scan the fields of each row for matches
+            var aMatches = [];
+            aTargetRows.forEach(function (oRow, idx) {
+                var sCombinedContent = JSON.stringify(oRow).toLowerCase();
+                if (sCombinedContent.includes(sQuery)) {
+                    aMatches.push({
+                        index: idx + 1,
+                        contents: JSON.stringify(oRow)
+                    });
+                }
+            });
+
+            // Bind the matching results to the table layout
+            var oTable = this.getView().byId("analyticsResultsTable");
+            var oResultsModel = new JSONModel({ items: aMatches });
+            oTable.setModel(oResultsModel);
+
+            oTable.bindItems("/items", new ColumnListItem({
+                cells: [
+                    new Text({ text: "{index}", class: "sapUiBoldText" }),
+                    new Text({ text: "{contents}" })
+                ]
+            }));
+
+            MessageToast.show("Search complete! Isolated " + aMatches.length + " matching records.");
+        },
+
+        /**
+         * Clears out active pattern searches
+         */
+        onClearAnalyticsSearch: function () {
+            var oSearchField = this.getView().byId("analyticsSearchField");
+            if (oSearchField) { oSearchField.setValue(""); }
+
+            var oTable = this.getView().byId("analyticsResultsTable");
+            if (oTable.getModel()) {
+                oTable.getModel().setProperty("/items", []);
+            }
+            MessageToast.show("Analytics query view cleared.");
         }
     });
 });
