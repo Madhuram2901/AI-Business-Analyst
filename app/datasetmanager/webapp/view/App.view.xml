@@ -1,8 +1,238 @@
 <mvc:View
-    controllerName="ai.businessanalyst.datasetmanager.controller.App"
+    controllerName="ai.businessanalyst.datasetmanager.controller.Main"
     xmlns:mvc="sap.ui.core.mvc"
-    xmlns="sap.m">
+    xmlns:tnt="sap.tnt"
+    xmlns:unified="sap.ui.unified"
+    xmlns:form="sap.ui.layout.form"
+    xmlns:layout="sap.ui.layout"
+    xmlns:core="sap.ui.core"
+    xmlns="sap.m"
+    height="100%">
 
-    <App id="app"/>
+    <tnt:ToolPage id="toolPage" height="100%">
 
+        <tnt:header>
+            <tnt:ToolHeader>
+                <Title text="AI Business Analyst" level="H3"/>
+                <ToolbarSpacer/>
+                <Avatar displayShape="Circle" initials="MP"/>
+            </tnt:ToolHeader>
+        </tnt:header>
+
+        <tnt:sideContent>
+            <tnt:SideNavigation>
+                <tnt:NavigationList itemSelect=".onNavigationItemSelect">
+                    <tnt:NavigationListItem text="Dashboard" key="dashboard" icon="sap-icon://home"/>
+                    <tnt:NavigationListItem text="Dataset Manager" key="datasetmanager" icon="sap-icon://database"/>
+                    <!-- Removed AI Assistant and Analytics Tabs -->
+                    <tnt:NavigationListItem text="Reports" key="reports" icon="sap-icon://document"/>
+                    <tnt:NavigationListItem text="Knowledge Base" key="knowledgebase" icon="sap-icon://knowledge-base"/>
+                    <tnt:NavigationListItem text="Settings" key="settings" icon="sap-icon://action-settings"/>
+                </tnt:NavigationList>
+            </tnt:SideNavigation>
+        </tnt:sideContent>
+
+        <tnt:mainContents>
+            <NavContainer id="pageNavContainer" height="100%">
+                
+                <!-- Tab 1: Executive KPI Dashboard Overview -->
+                <Page id="dashboardPage" showHeader="false" height="100%">
+                    <content>
+                        <ScrollContainer height="100%" width="100%" vertical="true" horizontal="false" class="sapUiContentPadding">
+                            <VBox class="sapUiMediumMargin">
+                                <Title text="📈 System Executive Dashboard" level="H1" class="sapUiSmallMarginBottom"/>
+                                <Text text="Enterprise oversight, automated diagnostic summary streams, and localized operational metrics."/>
+                                <HBox class="sapUiMediumMarginTop" wrap="Wrap" justifyContent="Start">
+                                    <GenericTile header="Total Records Processed" subheader="Active Datasets" class="sapUiSmallMarginEnd sapUiSmallMarginBottom">
+                                        <TileContent><NumericContent value="12.4K" icon="sap-icon://database" valueColor="Good"/></TileContent>
+                                    </GenericTile>
+                                    <GenericTile header="AI Insights Generated" subheader="Current Session" class="sapUiSmallMarginEnd sapUiSmallMarginBottom">
+                                        <TileContent><NumericContent value="42" icon="sap-icon://lightbulb" valueColor="Critical"/></TileContent>
+                                    </GenericTile>
+                                    <GenericTile header="Vector Connections" subheader="Knowledge Base Status" class="sapUiSmallMarginEnd sapUiSmallMarginBottom">
+                                        <TileContent><NumericContent value="3" icon="sap-icon://attachment" valueColor="Neutral"/></TileContent>
+                                    </GenericTile>
+                                </HBox>
+                                <Panel headerText="🔔 Live System Log Feeds" class="sapUiMediumMarginTop" width="100%">
+                                    <List>
+                                        <StandardListItem title="Automated data structure statistical profiling completed successfully." description="10 minutes ago" icon="sap-icon://message-success" info="Success" infoState="Success"/>
+                                        <StandardListItem title="New raw unstructured vector file index initialized for semantic processing." description="1 hour ago" icon="sap-icon://attachment" info="System" infoState="None"/>
+                                    </List>
+                                </Panel>
+                            </VBox>
+                        </ScrollContainer>
+                    </content>
+                </Page>
+
+                <!-- Tab 2: CLEANED DATASET LOADER WORKSPACE -->
+                <Page id="datasetmanagerPage" showHeader="false" height="100%">
+                    <content>
+                        <ScrollContainer height="100%" width="100%" vertical="true" horizontal="false" class="sapUiContentPadding">
+                            <VBox class="sapUiMediumMargin">
+                                <Title text="📁 Dataset Manager Hub" level="H1"/>
+                                <Text text="Upload corporate CSV sheets, inspect metadata distributions, and evaluate target column arrays." class="sapUiSmallMarginBottom"/>
+
+                                <layout:Grid id="uploaderGridContainer" defaultSpan="XL6 L6 M6 S12" class="sapUiMediumMarginTop">
+                                    <!-- Upload Card Container Box -->
+                                    <Panel headerText="📁 Upload Dataset File" width="100%">
+                                        <VBox class="sapUiSmallMargin">
+                                            <unified:FileUploader
+                                                id="fileUploader"
+                                                width="100%"
+                                                fileType="csv"
+                                                placeholder="Choose a corporate CSV log sheet..."
+                                                change=".onFileSelected"/>
+                                            <Button
+                                                text="Upload Dataset"
+                                                type="Emphasized"
+                                                icon="sap-icon://upload"
+                                                class="sapUiSmallMarginTop"
+                                                press=".onUploadPress"/>
+                                        </VBox>
+                                    </Panel>
+
+                                    <!-- Quick Stats Form Grid -->
+                                    <Panel headerText="📊 Matrix Profiling Metrics" width="100%">
+                                        <form:SimpleForm editable="false" layout="ResponsiveGridLayout" labelSpanXL="4" labelSpanL="4" labelSpanM="4" emptySpanXL="0" emptySpanL="0" emptySpanM="0" columnsXL="1" columnsL="1" columnsM="1">
+                                            <form:content>
+                                                <Label text="Total Processed Rows"/>
+                                                <Text id="rowsText" text="0" class="sapUiBoldText"/>
+                                                <Label text="Data Dimensions (Columns)"/>
+                                                <Text id="columnsText" text="0"/>
+                                                <Label text="Numeric Values Detected"/>
+                                                <Text id="numericText" text="0"/>
+                                                <Label text="Categorical Text Fields"/>
+                                                <Text id="textText" text="0"/>
+                                                <Label text="Missing Data Points"/>
+                                                <Text id="missingText" text="0"/>
+                                            </form:content>
+                                        </form:SimpleForm>
+                                    </Panel>
+                                </layout:Grid>
+
+                                <!-- Phase 4: Interactive Data Transformation & Cleaning Workspace -->
+                                <Panel headerText="🛠️ Data Transformation &amp; Cleaning Workspace" class="sapUiMediumMarginTop" width="100%">
+                                    <HBox alignItems="Center" wrap="Wrap" justifyContent="Start">
+                                        <VBox class="sapUiSmallMarginEnd" width="280px">
+                                            <Label text="Data Remediation Mode:" class="sapUiBoldText"/>
+                                            <Text text="Execute inline operations to fix structural data issues."/>
+                                        </VBox>
+                                        <Button text="Impute Missing Fields (Fill Nulls)" 
+                                                type="Accept" 
+                                                icon="sap-icon://eraser" 
+                                                press=".onImputeMissingFields" 
+                                                class="sapUiSmallMarginEnd sapUiSmallMarginTop"/>
+                                        <Button text="Purge Statistical Outliers" 
+                                                type="Reject" 
+                                                icon="sap-icon://delete" 
+                                                press=".onPurgeDatasetOutliers" 
+                                                class="sapUiSmallMarginEnd sapUiSmallMarginTop"/>
+                                        <!-- 🚀 THE EXPORT BUTTON IS NOW HERE -->
+                                        <Button text="Export Cleaned Data" 
+                                                type="Emphasized" 
+                                                icon="sap-icon://excel-attachment" 
+                                                press=".onExportData" 
+                                                class="sapUiSmallMarginTop"/>
+                                    </HBox>
+                                </Panel>
+
+                                <!-- Table Preview Container -->
+                                <Panel headerText="📋 Top 10 Rows Matrix Data Preview" class="sapUiMediumMarginTop">
+                                    <HBox alignItems="Center" wrap="Wrap" class="sapUiSmallMarginBottom" justifyContent="Start">
+                                        <Label text="Query Target Column:" class="sapUiSmallMarginEnd sapUiAlignmentCenter"/>
+                                        <Select id="queryColumnSelect" width="180px" class="sapUiSmallMarginEnd"/>
+                                        
+                                        <Label text="Operator:" class="sapUiSmallMarginEnd sapUiAlignmentCenter"/>
+                                        <Select id="queryOperatorSelect" width="140px" class="sapUiSmallMarginEnd">
+                                            <core:Item key="Contains" text="Contains"/>
+                                            <core:Item key="Equals" text="Equals (==)"/>
+                                            <core:Item key="GreaterThan" text="Greater Than (>)"/>
+                                            <core:Item key="LessThan" text="Less Than (&lt;)"/>
+                                        </Select>
+
+                                        <Label text="Value:" class="sapUiSmallMarginEnd sapUiAlignmentCenter"/>
+                                        <Input id="queryValueInput" width="200px" placeholder="Enter filter value..." class="sapUiSmallMarginEnd"/>
+                                        
+                                        <Button text="Run Custom Query" type="Emphasized" icon="sap-icon://filter" press=".onRunCustomQuery" class="sapUiSmallMarginEnd"/>
+                                        <Button text="Reset View" type="Ghost" icon="sap-icon://refresh" press=".onResetQueryFilter"/>
+                                    </HBox>
+
+                                    <Table id="previewTable" inset="false" width="100%" growing="true" growingThreshold="10" noDataText="Awaiting workbook upload to render preview rows..."/>
+                                </Panel>
+
+                                <!-- ========================================================== -->
+                                <!-- 💬 & 🧠 AI PANELS (SIDE-BY-SIDE GRID LAYOUT)               -->
+                                <!-- ========================================================== -->
+                                <layout:Grid defaultSpan="XL6 L6 M6 S12" class="sapUiMediumMarginTop" vSpacing="0">
+                                    
+                                    <!-- LEFT COLUMN: INTERACTIVE AI CHATBOT WITH HTML RENDERING -->
+                                    <Panel 
+                                        width="100%" 
+                                        headerText="💬 Interactive AI Data Assistant" 
+                                        expandable="true" 
+                                        expanded="true">
+                                        <content>
+                                            <VBox class="sapUiSmallMargin">
+                                                <!-- Fixed height container for chat -->
+                                                <ScrollContainer height="400px" vertical="true">
+                                                    <List id="aiChatList" showSeparators="None" items="{chatModel>/messages}">
+                                                        <CustomListItem class="sapUiSmallMarginBottom">
+                                                            <VBox class="sapUiTinyMargin">
+                                                                <HBox alignItems="Center" class="sapUiTinyMarginBottom">
+                                                                    <core:Icon src="{chatModel>icon}" class="sapUiTinyMarginEnd" color="#0a6ed1"/>
+                                                                    <Text text="{chatModel>sender}" class="sapUiBoldText"/>
+                                                                </HBox>
+                                                                <!-- 🚀 NEW HTML TEXT CONTROL -->
+                                                                <FormattedText htmlText="{chatModel>htmlText}" />
+                                                            </VBox>
+                                                        </CustomListItem>
+                                                    </List>
+                                                </ScrollContainer>
+                                                <FeedInput 
+                                                    id="aiChatInput"
+                                                    post=".onSendChatMessage" 
+                                                    placeholder="Ask me to analyze the dataset, clean data, or predict trends..." 
+                                                    icon="sap-icon://ai"
+                                                    class="sapUiSmallMarginTop" />
+                                            </VBox>
+                                        </content>
+                                    </Panel>
+
+                                    <!-- RIGHT COLUMN: AI DATASET INSIGHTS WITH HTML RENDERING -->
+                                    <Panel 
+                                        width="100%" 
+                                        headerText="🧠 AI Dataset Insights" 
+                                        expandable="true" 
+                                        expanded="true">
+                                        <content>
+                                            <!-- 🚀 NEW HTML TEXT CONTROL -->
+                                            <FormattedText 
+                                                id="aiInsightsText"
+                                                htmlText="&lt;p&gt;Upload a dataset to generate automated AI insights...&lt;/p&gt;" 
+                                                class="sapUiSmallMargin" />
+                                        </content>
+                                    </Panel>
+
+                                </layout:Grid>
+
+                            </VBox>
+                        </ScrollContainer>
+                    </content>
+                </Page>
+
+                <!-- Dedicated Side Module View Inclusions -->
+                <Page id="knowledgebasePage" showHeader="false" height="100%">
+                    <mvc:XMLView viewName="ai.businessanalyst.datasetmanager.view.KnowledgeBase"/>
+                </Page>
+                <Page id="reportsPage" showHeader="false" height="100%">
+                    <mvc:XMLView viewName="ai.businessanalyst.datasetmanager.view.Reports"/>
+                </Page>
+                <Page id="settingsPage" showHeader="false" height="100%">
+                    <mvc:XMLView viewName="ai.businessanalyst.datasetmanager.view.Settings"/>
+                </Page>
+
+            </NavContainer>
+        </tnt:mainContents>
+
+    </tnt:ToolPage>
 </mvc:View>

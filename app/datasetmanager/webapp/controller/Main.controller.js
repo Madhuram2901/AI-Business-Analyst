@@ -1,8 +1,10 @@
 sap.ui.define([
     "sap/ui/core/mvc/Controller",
     "sap/m/MessageToast",
-    "sap/ui/model/json/JSONModel"
-], function (Controller, MessageToast, JSONModel) {
+    "sap/ui/model/json/JSONModel",
+    "ai/businessanalyst/datasetmanager/utils/datasetService",
+    "sap/ui/export/Spreadsheet"
+], function (Controller, MessageToast, JSONModel, datasetService, Spreadsheet) {
     "use strict";
 
     return Controller.extend("ai.businessanalyst.datasetmanager.controller.Main", {
@@ -15,8 +17,138 @@ sap.ui.define([
             });
             this.getOwnerComponent().setModel(oActiveSessionModel, "activeSession");
             
-            // Local fallback structure array cache for filtering execution operations
             this._rawCachedDatasetRows = [];
+
+            const oChatModel = new JSONModel({
+                messages: [{
+                    sender: "AI Analyst",
+                    icon: "sap-icon://ai",
+                    text: "Hello! I am ready to analyze your datasets. Upload a CSV to get started, or ask me a question below.",
+                    htmlText: "<p>Hello! I am ready to analyze your datasets. Upload a CSV to get started, or ask me a question below.</p>"
+                }]
+            });
+            this.getView().setModel(oChatModel, "chatModel");
+        },
+
+        _formatToHtml: function(sInput) {
+            if (!sInput) return "";
+            if (sInput.includes("<p>") || sInput.includes("<b>") || sInput.includes("<ul>")) {
+                return sInput;
+            }
+            let html = sInput
+                .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
+                .replace(/\n\n/g, '</p><p>')
+                .replace(/\n/g, '<br/>');
+            return `<p>${html}</p>`;
+        },
+
+        onSendChatMessage: async function (oEvent) {
+            const sText = oEvent.getParameter("value");
+            if (!sText) return;
+
+            const oChatModel = this.getView().getModel("chatModel");
+            const aMessages = oChatModel.getProperty("/messages");
+
+            aMessages.push({
+                sender: "User",
+                icon: "sap-icon://customer",
+                text: sText,
+                htmlText: `<p>${sText}</p>`
+            });
+            oChatModel.setProperty("/messages", aMessages);
+            oChatModel.refresh(true); 
+
+            sap.ui.core.BusyIndicator.show(0);
+
+            try {
+                const oSession = this.getOwnerComponent().getModel("activeSession");
+                const sFileName = oSession.getProperty("/fileName");
+                
+                let sEnrichedPrompt = sText;
+                
+                if (sFileName) {
+                    const aHeaders = oSession.getProperty("/rawHeaders") || [];
+                    const sQuality = oSession.getProperty("/qualityScore") || "";
+                    const sOutliers = oSession.getProperty("/anomalyCount") || "";
+                    
+                    let sHistory = "";
+                    const iStart = Math.max(0, aMessages.length - 5);
+                    for (let i = iStart; i < aMessages.length - 1; i++) {
+                        sHistory += `[${aMessages[i].sender}]: ${aMessages[i].text}\n`;
+                    }
+                    
+                    sEnrichedPrompt = `User Message: "${sText}"\n\n` +
+                                      `--- [SYSTEM CONTEXT] ---\n` +
+                                      `Active File: '${sFileName}'\n` +
+                                      `Columns: ${aHeaders.join(", ")}\n` +
+                                      `Health: ${sQuality} | Outliers: ${sOutliers}\n\n` +
+                                      `[Conversation History]\n${sHistory}\n` +
+                                      `Format your reply using basic HTML tags (<b>, <p>, <ul>, <li>). Do not use markdown.`;
+                }
+
+                const aiResponse = await datasetService.submitChatQuery(sEnrichedPrompt);
+                const sFormattedResponse = this._formatToHtml(aiResponse);
+
+                aMessages.push({
+                    sender: "AI Analyst",
+                    icon: "sap-icon://ai",
+                    text: aiResponse,
+                    htmlText: sFormattedResponse
+                });
+
+            } catch (errorMessage) {
+                aMessages.push({
+                    sender: "System Error",
+                    icon: "sap-icon://error",
+                    text: errorMessage,
+                    htmlText: `<p><b>System Error:</b> ${errorMessage}</p>`
+                });
+            } finally {
+                oChatModel.setProperty("/messages", aMessages);
+                oChatModel.refresh(true); 
+                sap.ui.core.BusyIndicator.hide();
+            }
+        },
+
+        // ==========================================================
+        // 🚀 EXPORT ALL CLEANED DATA (NO 10-ROW LIMIT)
+        // ==========================================================
+        onExportData: function () {
+            if (!this._rawCachedDatasetRows || this._rawCachedDatasetRows.length === 0) {
+                MessageToast.show("Please upload a dataset first before exporting.");
+                return;
+            }
+
+            var oSession = this.getOwnerComponent().getModel("activeSession");
+            var sFileName = oSession.getProperty("/fileName") || "Dataset.csv";
+            var aHeaders = oSession.getProperty("/rawHeaders") || [];
+
+            var aCols = aHeaders.map(function(sHeader) {
+                var sKey = sHeader.replace(/[^a-zA-Z0-9]/g, "");
+                return {
+                    label: sHeader,
+                    property: sKey,
+                    type: 'string'
+                };
+            });
+
+            var oSettings = {
+                workbook: {
+                    columns: aCols,
+                    context: { sheetName: "Cleaned Data" }
+                },
+                // Uses the FULL in-memory array containing all rows!
+                dataSource: this._rawCachedDatasetRows,
+                fileName: sFileName.replace(/\.[^/.]+$/, "") + "_Cleaned.xlsx",
+                worker: false
+            };
+
+            var oSheet = new Spreadsheet(oSettings);
+            oSheet.build().then(function() {
+                MessageToast.show("Complete cleaned dataset exported successfully!");
+            }).finally(function() {
+                oSheet.destroy();
+            });
         },
 
         onNavigationItemSelect: function (oEvent) {
@@ -74,7 +206,6 @@ sap.ui.define([
                     totalColumns: aRawHeaders.length
                 };
 
-                // Enhanced POST logic with explicit server response tracking
                 jQuery.ajax({
                     url: "/odata/v4/catalog/Dataset",
                     type: "POST",
@@ -85,7 +216,7 @@ sap.ui.define([
                     },
                     error: function (xhr, textStatus, errorThrown) {
                         console.error("Server Connection Fault Details: ", errorThrown, xhr.responseText);
-                        MessageToast.show("Sync Error: Ensure 'cds watch' is actively running and database schemas are deployed.");
+                        MessageToast.show("Sync Error: Ensure 'cds watch' is actively running.");
                     }
                 });
             };
@@ -93,12 +224,14 @@ sap.ui.define([
             oReader.readAsText(oFile);
         },
 
+        // ==========================================================
+        // 🚀 FULL IN-MEMORY PARSING (REMOVED THE 50-ROW LIMIT)
+        // ==========================================================
         _batchUploadRows: function (sParentId, aLines, aHeaders, sDelimiter, sFileName) {
             var that = this;
-            var aUploadPromises = []; // FIXED: Instantiated in the correct scope right here
-            var aRowsForAnalysis = [];
+            var aUploadPromises = []; 
+            var aRowsForAnalysis = []; // This will now hold 100% of the dataset!
 
-            // Operational Metric Indicators
             var iTotalRows = aLines.length - 1;
             var iTotalCols = aHeaders.length;
             var iNumericColsCount = 0;
@@ -107,9 +240,8 @@ sap.ui.define([
 
             var fnIsNumeric = function(n) { return !isNaN(parseFloat(n)) && isFinite(n); };
 
-            // Process top records safely for the Trial environment showcase
-            var iLimit = Math.min(aLines.length, 51); 
-            for (var i = 1; i < iLimit; i++) {
+            // We loop through EVERY SINGLE ROW in the CSV
+            for (var i = 1; i < aLines.length; i++) {
                 var aCells = aLines[i].split(sDelimiter);
                 var oRowObj = {};
                 
@@ -121,26 +253,29 @@ sap.ui.define([
                     oRowObj[header.replace(/[^a-zA-Z0-9]/g, "")] = sCellRaw;
                 });
 
+                // Push every row into our master memory array
                 aRowsForAnalysis.push(oRowObj);
 
-                var oRowPayload = {
-                    ID: crypto.randomUUID(),
-                    parentDataset_ID: sParentId,
-                    rowIndex: i,
-                    rowData: JSON.stringify(oRowObj)
-                };
+                // Safety mechanism: Only post the first 50 rows to the database to prevent server crash
+                if (i <= 50) {
+                    var oRowPayload = {
+                        ID: crypto.randomUUID(),
+                        parentDataset_ID: sParentId,
+                        rowIndex: i,
+                        rowData: JSON.stringify(oRowObj)
+                    };
 
-                aUploadPromises.push(
-                    jQuery.ajax({
-                        url: "/odata/v4/catalog/DatasetRows",
-                        type: "POST",
-                        contentType: "application/json",
-                        data: JSON.stringify(oRowPayload)
-                    })
-                );
+                    aUploadPromises.push(
+                        jQuery.ajax({
+                            url: "/odata/v4/catalog/DatasetRows",
+                            type: "POST",
+                            contentType: "application/json",
+                            data: JSON.stringify(oRowPayload)
+                        })
+                    );
+                }
             }
 
-            // Derive metric data types based on first row analysis parameters
             if (aRowsForAnalysis.length > 0) {
                 var oFirstRow = aRowsForAnalysis[0];
                 Object.keys(oFirstRow).forEach(function(sKey) {
@@ -149,7 +284,6 @@ sap.ui.define([
             }
 
             Promise.all(aUploadPromises).then(function() {
-                // PHASE 3: INTERNAL ML ENGINE - Calculate statistical anomalies via Z-Score bounds
                 var sTargetNumericKey = "";
                 if (aRowsForAnalysis.length > 0) {
                     var oFirstRow = aRowsForAnalysis[0];
@@ -174,57 +308,69 @@ sap.ui.define([
                     }
                 }
 
-                // Compile analytical narrative metadata scores
                 var iQualityScore = Math.max(10, 100 - Math.floor((iMissingValuesCount / (iTotalRows * iTotalCols)) * 100) - (iAnomalyCount > 0 ? 5 : 0));
-                var sGeneratedSummary = "💡 **Automated Cognitive Data Summary:** The tracking matrix '" + sFileName + "' was successfully parsed. " +
-                    "The diagnostic engine isolated " + iNumericColsCount + " quantitative metrics and " + iTextColsCount + " categorical tracking arrays. " +
-                    (iAnomalyCount > 0 ? "Warning: Flagged **" + iAnomalyCount + " statistical distribution outliers** that deviate outside normal deviation spreads. " : "Normal pattern behavior observed; zero major variance spikes isolated. ") +
-                    "Overall dataset health is running at **" + iQualityScore + "%** structural integrity.";
-
+                
                 var oSession = that.getOwnerComponent().getModel("activeSession");
                 oSession.setProperty("/activeDatasetId", sParentId);
                 oSession.setProperty("/fileName", sFileName);
                 oSession.setProperty("/rawHeaders", aHeaders);
-
-                // Setup global states targeting the Analytics page views
-                oSession.setProperty("/aiSummary", sGeneratedSummary);
                 oSession.setProperty("/qualityScore", iQualityScore + "%");
                 oSession.setProperty("/qualityState", iQualityScore > 85 ? "Success" : "Warning");
                 oSession.setProperty("/anomalyCount", iAnomalyCount + " Outliers Flagged");
                 oSession.setProperty("/anomalyState", iAnomalyCount > 0 ? "Warning" : "Success");
                 oSession.setProperty("/cachedRowsForSearching", aRowsForAnalysis);
 
-                // Local Main Form Fields Updates
                 that.getView().byId("rowsText").setText(iTotalRows);
                 that.getView().byId("columnsText").setText(iTotalCols);
                 that.getView().byId("numericText").setText(iNumericColsCount);
                 that.getView().byId("textText").setText(iTextColsCount);
                 that.getView().byId("missingText").setText(iMissingValuesCount);
 
-                // Save automated insights back into the persistent database record header via PATCH transaction
-                jQuery.ajax({
-                    url: "/odata/v4/catalog/Dataset(" + sParentId + ")",
-                    type: "PATCH",
-                    contentType: "application/json",
-                    data: JSON.stringify({
-                        numericColumns: iNumericColsCount,
-                        textColumns: iTextColsCount,
-                        missingValues: iMissingValuesCount,
-                        qualityScore: iQualityScore,
-                        aiSummary: sGeneratedSummary,
-                        status: "Analyzed"
-                    })
+                // We now pass ALL ROWS directly to the renderer, no slicing!
+                that._renderLiveTablePreview(aRowsForAnalysis, aHeaders);
+                MessageToast.show("Success! Workbook indexed. Generating AI Insights...");
+
+                const oInsightsText = that.getView().byId("aiInsightsText");
+                if (oInsightsText) {
+                    oInsightsText.setHtmlText("<p>🧠 <i>AI is currently analyzing the dataset matrix and generating live insights...</i></p>");
+                }
+
+                const sInsightPrompt = `The user uploaded dataset '${sFileName}' (${iTotalRows} rows, columns: ${aHeaders.join(", ")}). Missing values: ${iMissingValuesCount}, Outliers: ${iAnomalyCount}. Write a 3-sentence professional business summary explaining what this dataset tracks and suggest a next step. Use clean HTML tags (<b>, <p>, <ul>). Do NOT use markdown.`;
+
+                datasetService.submitChatQuery(sInsightPrompt).then(function(liveInsight) {
+                    const sFormattedInsight = that._formatToHtml(liveInsight);
+                    if (oInsightsText) {
+                        oInsightsText.setHtmlText(sFormattedInsight);
+                    }
+                    oSession.setProperty("/aiSummary", sFormattedInsight);
+                    
+                    jQuery.ajax({
+                        url: "/odata/v4/catalog/Dataset(" + sParentId + ")",
+                        type: "PATCH",
+                        contentType: "application/json",
+                        data: JSON.stringify({
+                            numericColumns: iNumericColsCount,
+                            textColumns: iTextColsCount,
+                            missingValues: iMissingValuesCount,
+                            qualityScore: iQualityScore,
+                            aiSummary: sFormattedInsight,
+                            status: "Analyzed"
+                        })
+                    });
+                }).catch(function() {
+                    if (oInsightsText) oInsightsText.setHtmlText("<p>Dataset parsed successfully. AI insight generation timed out.</p>");
                 });
 
-                that._renderLiveTablePreview(aLines.slice(1, 11), aHeaders, sDelimiter);
-                MessageToast.show("Success! Workbook indexed and saved to database.");
             }).catch(function(err) {
                 console.error("Batch Row Persistence Fault: ", err);
                 MessageToast.show("Warning encountered during dataset stream synchronization.");
             });
         },
 
-        _renderLiveTablePreview: function (aPreviewLines, aHeaders, sDelimiter) {
+        // ==========================================================
+        // 🚀 UI RENDERER NOW ACCEPTS 100% OF THE DATASET
+        // ==========================================================
+        _renderLiveTablePreview: function (aRows, aHeaders) {
             var oPreviewTable = this.getView().byId("previewTable");
             oPreviewTable.removeAllColumns();
             oPreviewTable.removeAllItems();
@@ -236,19 +382,11 @@ sap.ui.define([
                 }));
             });
 
-            var aItems = aPreviewLines.map(function(line) {
-                var cells = line.split(sDelimiter);
-                var obj = {};
-                aHeaders.forEach(function(h, idx) {
-                    obj[h.replace(/[^a-zA-Z0-9]/g, "")] = cells[idx] ? cells[idx].trim() : "";
-                });
-                return obj;
-            });
+            // Master cache is now storing EVERY row for exporting & filtering
+            this._rawCachedDatasetRows = aRows;
 
-            // PHASE 2 CACHE: Lock item list to support custom in-memory row query filtering logic
-            this._rawCachedDatasetRows = aItems;
-
-            var oModel = new JSONModel({ items: aItems });
+            // Give the UI Table all the rows (growing="true" will naturally only show the top 10!)
+            var oModel = new JSONModel({ items: aRows });
             oPreviewTable.setModel(oModel);
 
             oPreviewTable.bindItems("/items", new sap.m.ColumnListItem({
@@ -257,7 +395,6 @@ sap.ui.define([
                 })
             }));
 
-            // Sync query dropdown controls dynamically
             var oQueryColSelect = this.getView().byId("queryColumnSelect");
             if (oQueryColSelect) {
                 oQueryColSelect.removeAllItems();
@@ -270,9 +407,6 @@ sap.ui.define([
             }
         },
 
-        /**
-         * PHASE 2: Run Custom Expression Queries on the staged rows matrix
-         */
         onRunCustomQuery: function () {
             if (!this._rawCachedDatasetRows || this._rawCachedDatasetRows.length === 0) {
                 MessageToast.show("Please upload a dataset workspace first.");
@@ -312,9 +446,6 @@ sap.ui.define([
             MessageToast.show("Query complete! Found " + aFilteredRows.length + " matching records.");
         },
 
-        /**
-         * PHASE 2: Reset workspace grid filters back to original dataset state
-         */
         onResetQueryFilter: function () {
             var oInput = this.getView().byId("queryValueInput");
             if (oInput) { oInput.setValue(""); }
@@ -326,9 +457,6 @@ sap.ui.define([
             }
         },
 
-        /**
-         * PHASE 4: Scans active workspace rows and fills null/missing text vectors
-         */
         onImputeMissingFields: function () {
             if (!this._rawCachedDatasetRows || this._rawCachedDatasetRows.length === 0) {
                 MessageToast.show("No active records found to clean.");
@@ -353,9 +481,6 @@ sap.ui.define([
             MessageToast.show("Success! Cleaned and imputed " + iImputedCount + " data cells.");
         },
 
-        /**
-         * PHASE 4: Isolates and drops row anomalies using Z-score boundaries
-         */
         onPurgeDatasetOutliers: function () {
             if (!this._rawCachedDatasetRows || this._rawCachedDatasetRows.length === 0) {
                 MessageToast.show("No active dataset indexed for execution.");

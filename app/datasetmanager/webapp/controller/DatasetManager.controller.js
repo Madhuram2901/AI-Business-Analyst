@@ -1,5 +1,6 @@
 sap.ui.define([
     "sap/ui/core/mvc/Controller",
+    "sap/ui/model/json/JSONModel",
     "sap/m/MessageToast",
     "sap/ui/core/Item",
     "sap/m/Column",
@@ -14,6 +15,7 @@ sap.ui.define([
     "ai/businessanalyst/datasetmanager/utils/datasetService"
 ], function (
     Controller,
+    JSONModel,
     MessageToast,
     Item,
     Column,
@@ -35,10 +37,19 @@ sap.ui.define([
             this._selectedFile = null;
             this._headers = [];
             this._rows = [];
+
+            // Initialize the Chatbot Model
+            const oChatModel = new JSONModel({
+                messages: [{
+                    sender: "AI Analyst",
+                    icon: "sap-icon://ai",
+                    text: "Hello! I am ready to analyze your datasets. Upload a CSV to get started, or ask me a question below."
+                }]
+            });
+            this.getView().setModel(oChatModel, "chatModel");
         },
 
         onFileSelected: function (oEvent) {
-
             const files = oEvent.getParameter("files");
 
             if (!files || files.length === 0) {
@@ -46,13 +57,10 @@ sap.ui.define([
             }
 
             this._selectedFile = files[0];
-
             MessageToast.show("Selected: " + this._selectedFile.name);
-
         },
 
         onUploadPress: function () {
-
             if (!this._selectedFile) {
                 MessageToast.show("Please choose a CSV file.");
                 return;
@@ -65,11 +73,9 @@ sap.ui.define([
             };
 
             reader.readAsText(this._selectedFile);
-
         },
 
         _displayPreview: function (csvText) {
-
             const parsed = csvParser.parse(csvText);
 
             const headers = parsed.headers;
@@ -94,31 +100,18 @@ sap.ui.define([
             );
 
             const payload = {
-
                 datasetName: this._selectedFile.name.replace(".csv", ""),
-
                 fileName: this._selectedFile.name,
-
                 fileType: "CSV",
-
                 fileSize: this._selectedFile.size,
-
                 totalRows: analysis.totalRows,
-
                 totalColumns: analysis.totalColumns,
-
                 numericColumns: analysis.numericColumns,
-
                 textColumns: analysis.textColumns,
-
                 missingValues: analysis.missingValues,
-
                 qualityScore: qualityScore,
-
                 status: "Uploaded",
-
                 aiSummary: ""
-
             };
 
             datasetService.saveDataset(payload)
@@ -147,26 +140,26 @@ sap.ui.define([
             const xSelect = this.byId("xAxisSelect");
             const ySelect = this.byId("yAxisSelect");
 
-            xSelect.removeAllItems();
-            ySelect.removeAllItems();
+            if(xSelect && ySelect) {
+                xSelect.removeAllItems();
+                ySelect.removeAllItems();
 
-            headers.forEach(function (header) {
+                headers.forEach(function (header) {
+                    xSelect.addItem(new Item({
+                        key: header,
+                        text: header
+                    }));
 
-                xSelect.addItem(new Item({
-                    key: header,
-                    text: header
-                }));
+                    ySelect.addItem(new Item({
+                        key: header,
+                        text: header
+                    }));
+                });
 
-                ySelect.addItem(new Item({
-                    key: header,
-                    text: header
-                }));
-
-            });
-
-            if (headers.length > 1) {
-                xSelect.setSelectedKey(headers[0]);
-                ySelect.setSelectedKey(headers[1]);
+                if (headers.length > 1) {
+                    xSelect.setSelectedKey(headers[0]);
+                    ySelect.setSelectedKey(headers[1]);
+                }
             }
 
             // ===============================
@@ -176,31 +169,21 @@ sap.ui.define([
             const recommendationList = this.byId("recommendationList");
 
             if (recommendationList && analysis.recommendations) {
-
                 recommendationList.removeAllItems();
 
                 analysis.recommendations.forEach((recommendation) => {
-
                     recommendationList.addItem(new StandardListItem({
-
                         title: recommendation.title,
                         description: recommendation.description,
                         type: "Active",
-
                         press: () => {
-
                             this.byId("xAxisSelect").setSelectedKey(recommendation.x);
                             this.byId("yAxisSelect").setSelectedKey(recommendation.y);
                             this.byId("chartTypeSelect").setSelectedKey(recommendation.chart);
-
                             this.onGenerateChart();
-
                         }
-
                     }));
-
                 });
-
             }
 
             // ===============================
@@ -209,32 +192,22 @@ sap.ui.define([
 
             const columnTable = this.byId("columnTable");
 
-            columnTable.destroyItems();
+            if (columnTable && analysis.profile) {
+                columnTable.destroyItems();
 
-            analysis.profile.forEach(function (column) {
-
-                columnTable.addItem(new ColumnListItem({
-
-                    cells: [
-
-                        new Text({
-                            text: column.name
-                        }),
-
-                        new ObjectStatus({
-                            text: column.type,
-                            state: column.type === "Number" ? "Success" : "Information"
-                        }),
-
-                        new Text({
-                            text: String(column.missing)
-                        })
-
-                    ]
-
-                }));
-
-            });
+                analysis.profile.forEach(function (column) {
+                    columnTable.addItem(new ColumnListItem({
+                        cells: [
+                            new Text({ text: column.name }),
+                            new ObjectStatus({
+                                text: column.type,
+                                state: column.type === "Number" ? "Success" : "Information"
+                            }),
+                            new Text({ text: String(column.missing) })
+                        ]
+                    }));
+                });
+            }
 
             // ===============================
             // Dataset Preview
@@ -246,39 +219,27 @@ sap.ui.define([
             table.destroyItems();
 
             headers.forEach(function (header) {
-
                 table.addColumn(new Column({
-
-                    header: new Label({
-                        text: header
-                    })
-
+                    header: new Label({ text: header })
                 }));
-
             });
 
             previewRows.forEach(function (row) {
-
                 const cells = headers.map(function (header, index) {
-
                     return new Text({
                         text: row[index] || ""
                     });
-
                 });
 
                 table.addItem(new ColumnListItem({
                     cells: cells
                 }));
-
             });
 
             MessageToast.show("Dataset loaded successfully.");
-
         },
 
         onGenerateChart: function () {
-
             const xAxis = this.byId("xAxisSelect").getSelectedKey();
             const yAxis = this.byId("yAxisSelect").getSelectedKey();
             const chartType = this.byId("chartTypeSelect").getSelectedKey();
@@ -298,9 +259,46 @@ sap.ui.define([
             );
 
             MessageToast.show("Chart generated successfully.");
+        },
 
+        // ==========================================================
+        // 💬 INTERACTIVE AI CHATBOT LOGIC
+        // ==========================================================
+        onSendChatMessage: function (oEvent) {
+            const sText = oEvent.getParameter("value");
+            if (!sText) {
+                return;
+            }
+
+            const oChatModel = this.getView().getModel("chatModel");
+            const aMessages = oChatModel.getProperty("/messages");
+
+            // 1. Push the User's message to the UI
+            aMessages.push({
+                sender: "User",
+                icon: "sap-icon://customer",
+                text: sText
+            });
+            oChatModel.setProperty("/messages", aMessages);
+
+            // 2. Simulate AI processing time
+            sap.ui.core.BusyIndicator.show(0);
+
+            setTimeout(() => {
+                sap.ui.core.BusyIndicator.hide();
+                
+                // 3. Push the AI's response to the UI
+                // (Once connected, this text will come from datasetService.submitAIChatQuery)
+                aMessages.push({
+                    sender: "AI Analyst",
+                    icon: "sap-icon://ai",
+                    text: "I am analyzing your request: '" + sText + "'. I will be fully functional once connected to the CAP backend tool caller!"
+                });
+                
+                oChatModel.setProperty("/messages", aMessages);
+                
+            }, 1500);
         }
 
     });
-
 });

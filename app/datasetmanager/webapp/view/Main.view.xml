@@ -116,7 +116,7 @@
                                     <HBox alignItems="Center" wrap="Wrap" justifyContent="Start">
                                         <VBox class="sapUiSmallMarginEnd" width="280px">
                                             <Label text="Data Remediation Mode:" class="sapUiBoldText"/>
-                                            <Text text="Execute inline operations to fix structural data issues."/>
+                                            <Text text="Execute inline operations or download cleaned workbooks."/>
                                         </VBox>
                                         <Button text="Impute Missing Fields (Fill Nulls)" 
                                                 type="Accept" 
@@ -127,6 +127,12 @@
                                                 type="Reject" 
                                                 icon="sap-icon://delete" 
                                                 press=".onPurgeDatasetOutliers" 
+                                                class="sapUiSmallMarginEnd sapUiSmallMarginTop"/>
+                                        <!-- 🚀 NEW EXPORT BUTTON ADDED HERE -->
+                                        <Button text="Export Cleaned Data" 
+                                                type="Emphasized" 
+                                                icon="sap-icon://excel-attachment" 
+                                                press=".onExportData" 
                                                 class="sapUiSmallMarginTop"/>
                                     </HBox>
                                 </Panel>
@@ -155,6 +161,60 @@
 
                                     <Table id="previewTable" inset="false" width="100%" growing="true" growingThreshold="10" noDataText="Awaiting workbook upload to render preview rows..."/>
                                 </Panel>
+
+                                <!-- ========================================================== -->
+                                <!-- 💬 & 🧠 AI PANELS (SIDE-BY-SIDE GRID LAYOUT)               -->
+                                <!-- ========================================================== -->
+                                <layout:Grid defaultSpan="XL6 L6 M6 S12" class="sapUiMediumMarginTop" vSpacing="0">
+                                    
+                                    <!-- LEFT COLUMN: INTERACTIVE AI CHATBOT WITH HTML RENDERING -->
+                                    <Panel 
+                                        width="100%" 
+                                        headerText="💬 Interactive AI Data Assistant" 
+                                        expandable="true" 
+                                        expanded="true">
+                                        <content>
+                                            <VBox class="sapUiSmallMargin">
+                                                <ScrollContainer height="400px" vertical="true">
+                                                    <List id="aiChatList" showSeparators="None" items="{chatModel>/messages}">
+                                                        <CustomListItem class="sapUiSmallMarginBottom">
+                                                            <VBox class="sapUiTinyMargin">
+                                                                <HBox alignItems="Center" class="sapUiTinyMarginBottom">
+                                                                    <core:Icon src="{chatModel>icon}" class="sapUiTinyMarginEnd" color="#0a6ed1"/>
+                                                                    <Text text="{chatModel>sender}" class="sapUiBoldText"/>
+                                                                </HBox>
+                                                                <!-- 🚀 RICH HTML FORMATTED TEXT CONTROL -->
+                                                                <FormattedText htmlText="{chatModel>htmlText}" />
+                                                            </VBox>
+                                                        </CustomListItem>
+                                                    </List>
+                                                </ScrollContainer>
+                                                <FeedInput 
+                                                    id="aiChatInput"
+                                                    post=".onSendChatMessage" 
+                                                    placeholder="Ask me to analyze the dataset, clean data, or predict trends..." 
+                                                    icon="sap-icon://ai"
+                                                    class="sapUiSmallMarginTop" />
+                                            </VBox>
+                                        </content>
+                                    </Panel>
+
+                                    <!-- RIGHT COLUMN: AI DATASET INSIGHTS WITH HTML RENDERING -->
+                                    <Panel 
+                                        width="100%" 
+                                        headerText="🧠 AI Dataset Insights" 
+                                        expandable="true" 
+                                        expanded="true">
+                                        <content>
+                                            <!-- 🚀 RICH HTML FORMATTED TEXT CONTROL -->
+                                            <FormattedText 
+                                                id="aiInsightsText"
+                                                htmlText="&lt;p&gt;Upload a dataset to generate automated AI insights...&lt;/p&gt;" 
+                                                class="sapUiSmallMargin" />
+                                        </content>
+                                    </Panel>
+
+                                </layout:Grid>
 
                             </VBox>
                         </ScrollContainer>
