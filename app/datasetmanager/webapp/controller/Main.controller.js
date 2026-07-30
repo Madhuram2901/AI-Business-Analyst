@@ -32,14 +32,43 @@ sap.ui.define([
 
         _formatToHtml: function(sInput) {
             if (!sInput) return "";
-            if (sInput.includes("<p>") || sInput.includes("<b>") || sInput.includes("<ul>")) {
-                return sInput;
+
+            // 1. Temporarily protect the allowed HTML tags the AI is supposed to use
+            let sSafe = sInput.replace(/<p>/gi, "[[P_START]]")
+                              .replace(/<\/p>/gi, "[[P_END]]")
+                              .replace(/<b>/gi, "[[B_START]]")
+                              .replace(/<\/b>/gi, "[[B_END]]")
+                              .replace(/<ul>/gi, "[[UL_START]]")
+                              .replace(/<\/ul>/gi, "[[UL_END]]")
+                              .replace(/<li>/gi, "[[LI_START]]")
+                              .replace(/<\/li>/gi, "[[LI_END]]")
+                              .replace(/<br\s*\/?>/gi, "[[BR]]");
+
+            // 2. Escape ALL remaining rogue brackets so words stop disappearing!
+            sSafe = sSafe.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+            // 3. Convert any Markdown the AI stubbornly used into protected tags
+            sSafe = sSafe.replace(/\*\*(.*?)\*\*/g, '[[B_START]]$1[[B_END]]');
+            sSafe = sSafe.replace(/\*(.*?)\*/g, '<i>$1</i>');
+
+            // 4. Restore the protected HTML tags back into real HTML
+            let html = sSafe.replace(/\[\[P_START\]\]/g, "<p>")
+                            .replace(/\[\[P_END\]\]/g, "</p>")
+                            .replace(/\[\[B_START\]\]/g, "<b>")
+                            .replace(/\[\[B_END\]\]/g, "</b>")
+                            .replace(/\[\[UL_START\]\]/g, "<ul>")
+                            .replace(/\[\[UL_END\]\]/g, "</ul>")
+                            .replace(/\[\[LI_START\]\]/g, "<li>")
+                            .replace(/\[\[LI_END\]\]/g, "</li>")
+                            .replace(/\[\[BR\]\]/g, "<br/>");
+
+            // 5. Clean up line breaks for SAP UI5
+            html = html.replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br/>');
+
+            if (!html.trim().startsWith('<')) {
+                html = `<p>${html}</p>`;
             }
-            let html = sInput
-                .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
-                .replace(/\n\n/g, '</p><p>')
-                .replace(/\n/g, '<br/>');
-            return `<p>${html}</p>`;
+            return html;
         },
 
         onSendChatMessage: async function (oEvent) {
@@ -87,12 +116,14 @@ sap.ui.define([
                 }
 
                 const aiResponse = await datasetService.submitChatQuery(sEnrichedPrompt);
+                
+                // Format the text for the UI
                 const sFormattedResponse = this._formatToHtml(aiResponse);
 
                 aMessages.push({
                     sender: "AI Analyst",
                     icon: "sap-icon://ai",
-                    text: aiResponse,
+                    text: aiResponse, // Chart parsing completely removed here
                     htmlText: sFormattedResponse
                 });
 
@@ -110,9 +141,8 @@ sap.ui.define([
             }
         },
 
-        // ==========================================================
-        // 🚀 EXPORT ALL CLEANED DATA (NO 10-ROW LIMIT)
-        // ==========================================================
+        // _renderDedicatedChart function completely removed
+
         onExportData: function () {
             if (!this._rawCachedDatasetRows || this._rawCachedDatasetRows.length === 0) {
                 MessageToast.show("Please upload a dataset first before exporting.");
@@ -137,7 +167,6 @@ sap.ui.define([
                     columns: aCols,
                     context: { sheetName: "Cleaned Data" }
                 },
-                // Uses the FULL in-memory array containing all rows!
                 dataSource: this._rawCachedDatasetRows,
                 fileName: sFileName.replace(/\.[^/.]+$/, "") + "_Cleaned.xlsx",
                 worker: false
@@ -178,7 +207,7 @@ sap.ui.define([
             var oReader = new FileReader();
             var that = this;
 
-            oReader.onload = function (e) {
+            oReader.onload = async function (e) {
                 var sRawText = e.target.result;
                 var aLines = sRawText.split(/\r?\n/).filter(function(line) { return line.trim() !== ""; });
                 
@@ -187,9 +216,16 @@ sap.ui.define([
                     return;
                 }
 
+                // SMART DELIMITER DETECTION INJECTED HERE
                 var sFirstLine = aLines[0];
                 var sDelimiter = ",";
-                if ((sFirstLine.match(/;/g) || []).length > (sFirstLine.match(/,/g) || []).length) {
+                var iCommas = (sFirstLine.match(/,/g) || []).length;
+                var iSemis = (sFirstLine.match(/;/g) || []).length;
+                var iTabs = (sFirstLine.match(/\t/g) || []).length;
+
+                if (iTabs > iCommas && iTabs > iSemis) {
+                    sDelimiter = "\t";
+                } else if (iSemis > iCommas) {
                     sDelimiter = ";";
                 }
 
@@ -224,13 +260,10 @@ sap.ui.define([
             oReader.readAsText(oFile);
         },
 
-        // ==========================================================
-        // 🚀 FULL IN-MEMORY PARSING (REMOVED THE 50-ROW LIMIT)
-        // ==========================================================
-        _batchUploadRows: function (sParentId, aLines, aHeaders, sDelimiter, sFileName) {
+        _batchUploadRows: async function (sParentId, aLines, aHeaders, sDelimiter, sFileName) {
             var that = this;
             var aUploadPromises = []; 
-            var aRowsForAnalysis = []; // This will now hold 100% of the dataset!
+            var aRowsForAnalysis = []; 
 
             var iTotalRows = aLines.length - 1;
             var iTotalCols = aHeaders.length;
@@ -240,7 +273,6 @@ sap.ui.define([
 
             var fnIsNumeric = function(n) { return !isNaN(parseFloat(n)) && isFinite(n); };
 
-            // We loop through EVERY SINGLE ROW in the CSV
             for (var i = 1; i < aLines.length; i++) {
                 var aCells = aLines[i].split(sDelimiter);
                 var oRowObj = {};
@@ -253,10 +285,8 @@ sap.ui.define([
                     oRowObj[header.replace(/[^a-zA-Z0-9]/g, "")] = sCellRaw;
                 });
 
-                // Push every row into our master memory array
                 aRowsForAnalysis.push(oRowObj);
 
-                // Safety mechanism: Only post the first 50 rows to the database to prevent server crash
                 if (i <= 50) {
                     var oRowPayload = {
                         ID: crypto.randomUUID(),
@@ -326,7 +356,6 @@ sap.ui.define([
                 that.getView().byId("textText").setText(iTextColsCount);
                 that.getView().byId("missingText").setText(iMissingValuesCount);
 
-                // We now pass ALL ROWS directly to the renderer, no slicing!
                 that._renderLiveTablePreview(aRowsForAnalysis, aHeaders);
                 MessageToast.show("Success! Workbook indexed. Generating AI Insights...");
 
@@ -367,9 +396,6 @@ sap.ui.define([
             });
         },
 
-        // ==========================================================
-        // 🚀 UI RENDERER NOW ACCEPTS 100% OF THE DATASET
-        // ==========================================================
         _renderLiveTablePreview: function (aRows, aHeaders) {
             var oPreviewTable = this.getView().byId("previewTable");
             oPreviewTable.removeAllColumns();
@@ -382,10 +408,8 @@ sap.ui.define([
                 }));
             });
 
-            // Master cache is now storing EVERY row for exporting & filtering
             this._rawCachedDatasetRows = aRows;
 
-            // Give the UI Table all the rows (growing="true" will naturally only show the top 10!)
             var oModel = new JSONModel({ items: aRows });
             oPreviewTable.setModel(oModel);
 

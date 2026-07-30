@@ -1,39 +1,44 @@
 namespace ai.businessanalyst;
+using { managed } from '@sap/cds/common';
 
-using { cuid, managed } from '@sap/cds/common';
-
-/**
- * Root tracking header for uploaded datasets.
- * Retains all structural audit metrics and global AI diagnostic notes.
- */
-entity Dataset : cuid, managed {
-    datasetName    : String(255);
-    fileName       : String(255);
-    fileType       : String(20);
-    fileSize       : Integer;
-
-    totalRows      : Integer;
-    totalColumns   : Integer;
-
+entity Dataset : managed {
+    key ID : UUID;
+    fileName : String;
+    datasetName : String;
+    fileType : String;
+    fileSize : Integer;
+    totalRows : Integer;
+    totalColumns : Integer;
     numericColumns : Integer;
-    textColumns    : Integer;
-
-    missingValues  : Integer;
-    qualityScore   : Integer;
-
-    status         : String(30) default 'Uploaded'; // e.g., 'Uploaded', 'Analyzed', 'Cleaned'
-    aiSummary      : LargeString;
-
-    // Composition relationship: Dropping a dataset automatically clears all its row details
-    rows           : Composition of many DatasetRows on rows.parentDataset = $self;
+    textColumns : Integer;
+    missingValues : Integer;
+    qualityScore : Integer;
+    aiSummary : LargeString;
+    status : String default 'Pending';
+    rows : Composition of many DatasetRows on rows.parentDataset = $self;
 }
 
-/**
- * High-performance flexible row collection engine.
- * Serializes dynamic column configurations seamlessly inside a persistent JSON cluster.
- */
-entity DatasetRows : cuid, managed {
-    parentDataset  : Association to Dataset;
-    rowIndex       : Integer;
-    rowData        : LargeString; // Stores the clean, stringified row objects: {"REC_ID": 0, "Species": "Arabica"...}
+entity DatasetRows : managed {
+    key ID : UUID;
+    parentDataset : Association to Dataset;
+    rowIndex : Integer;
+    rowData : LargeString;
+}
+
+// ==========================================
+// 🚀 NEW: AI CHAT MEMORY TABLES
+// ==========================================
+
+entity ChatSession : managed {
+    key ID : UUID;
+    parentDataset : Association to Dataset;
+    sessionTitle : String;
+    messages : Composition of many ChatMessage on messages.session = $self;
+}
+
+entity ChatMessage : managed {
+    key ID : UUID;
+    session : Association to ChatSession;
+    role : String; // 'user' or 'assistant' or 'system'
+    content : LargeString;
 }

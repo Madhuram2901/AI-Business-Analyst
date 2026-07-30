@@ -199,18 +199,20 @@
                                         </content>
                                     </Panel>
 
-                                    <!-- RIGHT COLUMN: AI DATASET INSIGHTS WITH HTML RENDERING -->
+                                    <!-- RIGHT COLUMN: AI DATASET INSIGHTS (Charts Removed) -->
                                     <Panel 
                                         width="100%" 
                                         headerText="🧠 AI Dataset Insights" 
                                         expandable="true" 
                                         expanded="true">
                                         <content>
-                                            <!-- 🚀 RICH HTML FORMATTED TEXT CONTROL -->
-                                            <FormattedText 
-                                                id="aiInsightsText"
-                                                htmlText="&lt;p&gt;Upload a dataset to generate automated AI insights...&lt;/p&gt;" 
-                                                class="sapUiSmallMargin" />
+                                            <VBox class="sapUiSmallMargin">
+                                                <!-- AI Text Insights -->
+                                                <FormattedText 
+                                                    id="aiInsightsText"
+                                                    htmlText="&lt;p&gt;Upload a dataset to generate automated AI insights...&lt;/p&gt;" 
+                                                    class="sapUiSmallMarginBottom" />
+                                            </VBox>
                                         </content>
                                     </Panel>
 
