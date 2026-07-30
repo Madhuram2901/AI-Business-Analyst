@@ -2,28 +2,30 @@ sap.ui.define([], function () {
     "use strict";
 
     return {
-        // Existing function to save the CSV metadata
-        saveDataset: function (payload) {
-            // Using standard CAP OData V4 endpoint for the Dataset entity
-            return fetch("/odata/v4/catalog/Dataset", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(payload)
-            }).then(response => {
+        saveDataset: async function (payload) {
+            try {
+                const response = await fetch("/odata/v4/catalog/Dataset", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(payload)
+                });
+
                 if (!response.ok) {
                     throw new Error("Failed to save dataset metadata");
                 }
-                return response.json();
-            });
+                return await response.json();
+
+            } catch (error) {
+                console.error("Save Dataset Error:", error);
+                throw error;
+            }
         },
 
-        // NEW: Function to send user messages to your backend AI handler
-        submitChatQuery: function (sPrompt) {
-            return new Promise(function (resolve, reject) {
-                // Assuming we route AI calls through a dedicated ai-service
-                fetch("/odata/v4/ai/submitAIChatQuery", {
+        submitChatQuery: async function (sPrompt) {
+            try {
+                const response = await fetch("/odata/v4/ai/submitAIChatQuery", {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json"
@@ -31,22 +33,19 @@ sap.ui.define([], function () {
                     body: JSON.stringify({
                         promptText: sPrompt
                     })
-                })
-                .then(response => {
-                    if (!response.ok) {
-                        throw new Error("Network response was not ok");
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    // CAP OData V4 wraps action returns in a "value" property
-                    resolve(data.value || "I processed your request, but received an empty response.");
-                })
-                .catch(error => {
-                    console.error("AI Service Error:", error);
-                    reject("Sorry, I could not connect to the backend AI service.");
                 });
-            });
+
+                if (!response.ok) {
+                    throw new Error("Network response was not ok");
+                }
+
+                const data = await response.json();
+                return data.value || "I processed your request, but received an empty response.";
+
+            } catch (error) {
+                console.error("AI Service Error:", error);
+                throw "Sorry, I could not connect to the backend AI service.";
+            }
         }
     };
 });

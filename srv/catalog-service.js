@@ -1,84 +1,63 @@
 const cds = require('@sap/cds');
-const Groq = require('groq-sdk'); // Import the Groq SDK
+const Groq = require('groq-sdk');
 
 module.exports = cds.service.impl(async function () {
-    // 1. Ensure we pull in BOTH Dataset and DatasetRows so we can read the actual data
     const { Dataset, DatasetRows } = this.entities;
 
-    // 2. Initialize Groq (Make sure you have GROQ_API_KEY in your .env file!)
-    const groq = new Groq({
-        apiKey: process.env.GROQ_API_KEY
-    });
+    const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
     this.on('submitAIChatQuery', async (req) => {
         const { promptText } = req.data;
-        console.log(`[AI Analyst] User requested: ${promptText}`);
+        
+        // EMERGENCY EXTRACTOR: Get just your pure question
+        let pureQuestion = promptText;
+        if (promptText.includes('User Message:')) {
+            pureQuestion = promptText.split('\n')[0].replace('User Message:', '').replace(/"/g, '').trim();
+        }
+        
+        // 🚨 CRITICAL TEST: This MUST print in your terminal! 🚨
+        console.log(`\n\n🎯 PURE QUESTION RECEIVED: ${pureQuestion}\n\n`);
 
         try {
-            // =========================================================
-            // STEP 1: FETCH THE CONTEXT FROM THE DATABASE
-            // =========================================================
-            
-            // Find the most recent dataset uploaded by the currently logged-in user
-            const latestDataset = await SELECT.one.from(Dataset)
-                .where({ createdBy: req.user.id })
-                .orderBy('createdAt desc');
+            const latestDataset = await SELECT.one.from(Dataset).orderBy('createdAt desc');
+            if (!latestDataset) return "Upload a dataset first!";
 
-            let contextData = "No dataset context available. Ask the user to upload a dataset first.";
-            
-            if (latestDataset) {
-                // Fetch 5 sample rows of actual data for the AI to read
-                const sampleRows = await SELECT.from(DatasetRows)
-                    .where({ parentDataset_ID: latestDataset.ID })
-                    .limit(5);
+            const sampleRows = await SELECT.from(DatasetRows).where({ parentDataset_ID: latestDataset.ID }).orderBy('rowIndex asc').limit(15);
 
-                // Extract the stringified JSON rows
-                const rawRows = sampleRows.map(row => row.rowData);
-
-                // Construct a neat package of information for the AI
-                contextData = `
-                Dataset Name: ${latestDataset.fileName}
-                Total Rows: ${latestDataset.totalRows}
-                Total Columns: ${latestDataset.totalColumns}
-                Columns Breakdown: ${latestDataset.numericColumns} Numeric, ${latestDataset.textColumns} Text
-                
-                Sample Data (First 5 rows):
-                [
-                  ${rawRows.join(',\n  ')}
-                ]
-                `;
+            let sampleText = "No data.";
+            if (sampleRows.length > 0) {
+                const parsed = sampleRows.map(r => { try { return JSON.parse(r.rowData); } catch(e) { return {}; } });
+                const keys = Object.keys(parsed[0]);
+                sampleText = keys.join(" | ") + "\n" + parsed.map(r => keys.map(k => r[k] !== undefined ? r[k] : "").join(" | ")).join("\n");
             }
 
-            // =========================================================
-            // STEP 2: BUILD THE INTELLIGENT SYSTEM PROMPT
-            // =========================================================
-            
-            const systemPrompt = `You are an expert Data Business Analyst.
-            The user is asking a question about their data. Here is the metadata and a sample of their actual dataset:
-            
-            ${contextData}
-
-            CRITICAL INSTRUCTION: When answering the user's query, YOU MUST use the exact column names and actual values from the sample data provided above. Provide specific, factual insights based on the columns you see. Never use placeholders.`;
-
-            // =========================================================
-            // STEP 3: CALL GROQ WITH THE ENRICHED CONTEXT
-            // =========================================================
-            
             const chatCompletion = await groq.chat.completions.create({
+                model: 'llama-3.3-70b-versatile', 
+                temperature: 0.0,
                 messages: [
-                    { role: 'system', content: systemPrompt },
-                    { role: 'user', content: promptText }
-                ],
-                // You can change this to 'llama3-70b-8192' if you need heavier reasoning
-                model: 'llama3-8b-8192', 
-                temperature: 0.5
+                    { 
+                        role: 'system', 
+                        content: `You are a strict text-reader. 
+READ THIS EXACT TABLE. IT IS YOUR ONLY SOURCE OF TRUTH:
+====================================
+${sampleText}
+====================================
+RULES:
+1. Answer the question using ONLY the exact numbers from the table above.
+2. DO NOT output blanks.
+3. DO NOT output action plans like "I will query...".
+4. Format strictly with HTML: <p>, <b>, <ul>, <li>.` 
+                    },
+                    { role: 'user', content: pureQuestion }
+                ]
             });
 
-            return chatCompletion.choices[0].message.content;
+            let ans = chatCompletion.choices[0].message.content;
+            return ans.replace(/<([^>]+)>/g, (m, inner) => ['p','/p','b','/b','ul','/ul','li','/li','br','br/'].includes(inner.trim().toLowerCase()) ? m : "'" + inner + "'");
 
         } catch (error) {
-            console.error('[AI Analyst] Error processing command:', error);
-            req.error(500, 'I encountered an issue while trying to communicate with the AI.');
+            console.error(error);
+            return 'Error communicating with AI.';
         }
     });
 });
